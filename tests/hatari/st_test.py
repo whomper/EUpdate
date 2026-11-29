@@ -4,7 +4,7 @@
 """EUPDATE.PRG on an ST (decided 29 Nov 2026: one 68000 program for every
 Atari, the guidelines 7.4): on an 8 MHz 68000 it has no Direct connection
 and reaches GitHub through the Gateway's update service (gate/updategate.py
-on this computer, in front of tests/server.py), in plain HTTP.
+on this computer, in front of tests/server.py over TLS), in plain HTTP.
 
     st_test.py WORK [MACHINE]     (MACHINE: ST:mono; ST:med, ST-1:mono, STE;
                                    ST:low: the alert of the guidelines' 5.2)
@@ -82,7 +82,7 @@ def drive_c():
     shutil.copy(os.environ.get("PRG", os.path.join(TOP, "binary", "eupdate.prg")), os.path.join(hd, "eupdate.prg"))
     # no TLS.OVL, no CACERT.PEM: an ST needs neither through the Gateway
     with open(os.path.join(hd, "eupdate.inf"), "w", newline="") as f:
-        f.write("[OPTIONS]\r\nNATFEATS=1\r\nCHECK=1\r\nLOG=1\r\nAPIBASE=http://127.0.0.1:%d\r\n"
+        f.write("[OPTIONS]\r\nNATFEATS=1\r\nCHECK=1\r\nLOG=1\r\nAPIBASE=https://127.0.0.1:%d\r\n"
                 "GATE=127.0.0.1\r\nGATEPORT=%d\r\nFOLDER=C:\\NET\r\n"
                 "[REPO]\r\nREPO=whomper/EUpdate\r\nFOLDER=C:\\NET\\EUPDATE\r\nUNZIP=1\r\nHAVE=v1.0\r\n"
                 "HAVEDATE=2026-10-01\r\nRULE=README.TXT;-\r\n" % (PORT, GATE))
@@ -134,13 +134,30 @@ def low():
         m.stop()
 
 
+def certs():
+    """the stand-in's certificate, of an authority of the test's own: the
+    Gateway's service goes onward over TLS alone (7.3) and checks it"""
+    def ossl(*a):
+        subprocess.run(["openssl"] + list(a), check=True, capture_output=True, cwd=work)
+    ossl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=EUpdate ST test CA",
+         "-keyout", "ca.key", "-out", "ca.pem", "-addext", "basicConstraints=critical,CA:TRUE",
+         "-addext", "keyUsage=critical,keyCertSign,cRLSign")
+    ossl("req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=127.0.0.1", "-keyout", "srv.key", "-out", "srv.csr")
+    open(os.path.join(work, "ext.cnf"), "w").write("subjectAltName=IP:127.0.0.1\nbasicConstraints=CA:FALSE\n")
+    ossl("x509", "-req", "-in", "srv.csr", "-CA", "ca.pem", "-CAkey", "ca.key", "-CAcreateserial",
+         "-days", "2", "-out", "srv.pem", "-extfile", "ext.cnf")
+
+
 def through_gateway():
     hd = drive_c()
-    srv = subprocess.Popen([sys.executable, os.path.join(TOP, "tests", "server.py"), str(PORT)],
+    certs()
+    srv = subprocess.Popen([sys.executable, os.path.join(TOP, "tests", "server.py"), str(PORT),
+                            os.path.join(work, "srv.pem"), os.path.join(work, "srv.key")],
                            stdout=subprocess.DEVNULL)
     glog = open(os.path.join(work, "updategate.log"), "w")
     gw = subprocess.Popen([sys.executable, os.path.join(TOP, "gate", "updategate.py"), "--port", str(GATE),
-                           "--bind", "127.0.0.1", "--host", "127.0.0.1", "--allow-local", "-v"],
+                           "--bind", "127.0.0.1", "--host", "127.0.0.1", "--allow-local",
+                           "--cafile", os.path.join(work, "ca.pem"), "-v"],
                           stderr=glog, env=dict(os.environ, PYTHONPATH=os.path.join(TOP, "gateway")))
     wait_port(PORT)
     wait_port(GATE)
@@ -160,11 +177,11 @@ def through_gateway():
         names = sorted(n.upper() for n in os.listdir(dest)) if os.path.isdir(dest) else []
         check("EUPDATE.PRG" in names and "README.TXT" not in names, "unpacked into C:\\NET\\EUPDATE, the rule kept")
         log = open(ci_path(hd, "eupdate.log"), errors="replace").read()
-        check("GET http://127.0.0.1:%d/repos/whomper/EUpdate" % PORT in log, "EUPDATE.LOG: the requests in proxy form")
+        check("GET https://127.0.0.1:%d/repos/whomper/EUpdate" % PORT in log, "EUPDATE.LOG: the requests in proxy form")
         check("TLS.OVL" not in log or "loaded" not in log, "no TLS.OVL loaded on the 68000")
         glog.flush()
         gl = open(os.path.join(work, "updategate.log"), errors="replace").read()
-        check("GET http://127.0.0.1" in gl and "/repos/" not in gl, "the Gateway's log: the host, never the path")
+        check("GET https://127.0.0.1" in gl and "/repos/" not in gl, "the Gateway's log: the host, never the path")
         r.ctrl("q")
         back = "other"
         for i in range(15):
