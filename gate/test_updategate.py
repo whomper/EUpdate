@@ -160,6 +160,25 @@ class Test(unittest.TestCase):
         self.assertEqual(SEEN["headers"].get("User-Agent"), "EUpdate/2.17 (Atari)")
         self.assertNotIn("Proxy-Authorization", SEEN["headers"])
 
+    def test_log_names_the_host_alone(self):
+        """7.3: the log says who asked for which host, never the path, the
+        query (a signed address is its key) or the token"""
+        import io
+        import contextlib
+        updategate.Config.verbose = True
+        err = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err):
+                self.ask(self.base + "/repos/someone/secret?X-Amz-Signature=sig123",
+                         headers={"Authorization": "Bearer tok-abc"})
+                self.ask("https://example.org/private/path")
+        finally:
+            updategate.Config.verbose = False
+        log = err.getvalue()
+        self.assertIn("127.0.0.1", log)
+        for leak in ("someone", "secret", "sig123", "tok-abc", "private"):
+            self.assertNotIn(leak, log)
+
     def test_long_address(self):
         q = "?X-Amz-Signature=" + "b" * 1100
         r, body = self.ask(self.base + "/long" + q)
