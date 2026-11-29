@@ -61,13 +61,13 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   2. the rigs on every row of `standards/TEST-MATRIX.md`'s gate table EUpdate runs on, on the reference TOS
      images and NVDI (EmuTOS is no evidence for a release), each row named by `describe()`, a row
      that can't run said with why. EUpdate's: the reference configuration (Falcon-4:256, TOS 4.04, NVDI); `Falcon-4:16` without NVDI;
-     `Falcon:65536`; TT; MiNT + XaAES (plain, ct60, ext2); a 68060; the FireBee stand-in; on an ST
-     only its alert (`st_test.py`: cpucheck.c is its only 68000 code); the network path it has
-     (Direct, TLS.OVL and tlsfb.ovl, through STinG and MiNTnet); one boot with NatFeats off. No
-     accessory, no Gateway;
+     `Falcon:65536`; TT; MiNT + XaAES (plain, ct60, ext2); a 68060; the FireBee stand-in; the
+     ST rows through the Gateway (`st_test.py`: ST:mono, ST:med, ST-1:mono, STE; ST:low's alert);
+     the network paths it has (Direct with TLS.OVL and tlsfb.ovl, and the Gateway's update service,
+     through STinG and MiNTnet); one boot with NatFeats off. No accessory;
   3. the paired speed run against the last release (`make prof`, at the shipped layout by
-     common's `profpad.py`) on the reference configuration and `Falcon-4:16`: no row slower beyond a tick
-     on either; fix it first, and only the owner accepts one;
+     common's `profpad.py`) on the reference configuration, `Falcon-4:16` and `ST:mono`: no row slower
+     beyond a tick on any; fix it first, and only the owner accepts one;
   4. the candidate commit and the results to the hub, who runs the family check (the real programs
      together) and answers go or the faults;
   5. only then the release.
@@ -162,6 +162,17 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   releases list, pre-releases taken) and then `newest_tag` (`/tags`, `gh_vercmp`; the one file
   `TAG.zip`, id 0, size -1, from `/zipball/TAG`), `inst.strip` in `file_begin`; What's new takes
   pre-releases when there is no full release. Rig: `make itest` (someone/u6e, someone/Beta).
+- Lifted for one phase (29 Nov 2026: EUpdate on an ST, with a Gateway service to connect with,
+  the family's guidelines kept; chosen the same day: a new small service of its
+  own, `update` on port 8680, GitHub's hosts alone, not EWeb's webgate). Done the guidelines' way
+  (7.4: one program for every Atari, no NAMEST edition): EUPDATE.PRG is 68000 code; a Direct
+  connection (TLS.OVL) on a 68020 or better, else through the Gateway (`http_gate`: every request
+  in proxy form); Settings' Secure page and Options > Direct connection (7.3, 7.4); FALCON=,
+  GATE=, GATEPORT=. The service is `gate/updategate.py` (+ `test_updategate.py`, `make
+  gatetest`), on `gateway/`'s aeragate.py (`tools/sync-gateway.sh`, read-only), handed to
+  AERA-Gateway's session as EPlay's radiogate is (its `tools/sync-update.sh`, the installer's
+  `update` recipe); EUpdate's release that needs it names that Gateway release and goes after it.
+  Rigs: `make itest` (the whole run through updategate), `tests/hatari/st_test.py WORK MACHINE`.
 - Speed: a change ships only if no row of the paired run (`make prof`, padded to the shipped
   places by common's `profpad.py`) is slower by more than one tick (AERA-Atari 098183d); a
   change that moves code gets a pad round first (`tools/objpad.py`, `atari/pads.txt` against the
@@ -170,11 +181,13 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
 ## EUpdate
 
 - **What it is:** `EUPDATE.PRG`, a program only (no accessory: its work is TLS to GitHub, which an
-  accessory may not do in the background, guidelines 2.2), for the Falcon and TT only: 68030
-  code, TLS on the Atari in the family's `TLS.OVL` (decided 27 Oct 2026; guidelines 7.4:
-  `atari/tls_ovl.c`, `src/ovl.c`, `ui/dsp_ovl.c`; RSA and the curves on the DSP), loaded at the
-  first job (`job_begin`), its error in an alert; the host builds keep `src/tls.c`. There is no
-  ST edition and no gateway: `opt.falcon` is always 1, kept only because `dsp_ovl.c` reads it.
+  accessory may not do in the background, guidelines 2.2), one 68000 program for every Atari
+  (29 Nov 2026; guidelines 7.4). With a Direct connection (`opt.falcon`, FALCON=; at first where
+  `_CPU` is 20 or more) TLS on the Atari in the family's `TLS.OVL` (decided 27 Oct 2026; guidelines
+  7.4: `atari/tls_ovl.c`, `src/ovl.c`, `ui/dsp_ovl.c`; RSA and the curves on the DSP), loaded at
+  the first job (`job_begin`), its error in an alert; the host builds keep `src/tls.c`. Without
+  one, through the Gateway's update service (`gate/updategate.py`, GATE=, GATEPORT=, 8680):
+  `http.c`'s `http_gate`, plain HTTP in proxy form. In ST low, common's `screen_check` alert.
 - **Light:** every file is built with `-ffunction-sections -fdata-sections` and
   linked with `--gc-sections`, so of `common/` only what EUpdate calls is in the program. Don't
   add code nothing calls, nor settings nobody asked for; take what `common/` has before writing
@@ -196,12 +209,13 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   WORK` (Falcon:16; TT and Falcon:256 too for drawing) and look at its screenshots; when the
   window changes, `tests/hatari/screenshots.py WORK` for `docs/` and `helpfront.py thumb` for
   `docs/help/WINDOW.IMG`. After a change to the start (common's `cpucheck.c`, `app_main()`, crt0, the
-  Makefile's flags), `tests/hatari/st_test.py WORK`: on an ST, the alert and the desktop again; after
+  Makefile's flags), `tests/hatari/st_test.py WORK MACHINE`: on an ST through the Gateway, and
+  ST:low's alert; after
   a change to where EUpdate finds its files, `tests/hatari/appdir_test.py WORK` (on the reference TOS 4.04
   where the session has it: EmuTOS hides the bug). After a change to how TLS.OVL
   is loaded, `tests/hatari/noovl_test.py WORK`.
-- **Speed:** EUpdate runs only on a TT or Falcon, so its slow machine is `Falcon-4:16`, with and
-  without NVDI. `make prof && tests/hatari/speed.py WORK` times what the user does (the window
+- **Speed:** its slow machines are `Falcon-4:16`, with and without NVDI, and `ST:mono` (8 MHz,
+  through the Gateway). `make prof && tests/hatari/speed.py WORK` times what the user does (the window
   drawn, rows, scrolling, the dialogs); `PRG=build/prof/eupdate.prg tests/hatari/family_test.py
   WORK Falcon-4:16` times the check, the downloads and the unzip (the `AESGAP` lines in
   `WORK/hatari.log`).

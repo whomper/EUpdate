@@ -1,7 +1,7 @@
 # EUpdate user guide
 
 EUpdate brings the latest releases of GitHub repositories straight to
-your Atari Falcon or TT. Find repositories by name, or find an owner (a
+your Atari: an ST, STE, TT, Falcon or FireBee. Find repositories by name, or find an owner (a
 person or an organisation) and look through their repositories; follow
 the ones you want, each into a folder of your choice. EUpdate shows
 which release you have, which is the latest, and whether you are
@@ -11,11 +11,20 @@ runs.
 
 ## What you need
 
-- A Falcon or a TT (a 68020 or better): EUpdate talks to GitHub over
-  TLS itself, and an 8 MHz ST would take minutes over each handshake.
-  On a Falcon the DSP does the handshake's sums
-- TOS 4 (or TOS 3 on the TT), EmuTOS, MagiC or MiNT, and a screen of
-  640×400 or more (the Falcon's 640×480 shows more of each list)
+- Any Atari from an ST with 1 MB. It reaches GitHub one of two ways
+  (Options > Settings > Secure):
+  - **Direct connection**, on a TT, a Falcon or any 68020 or better:
+    EUpdate talks to GitHub over TLS itself (`TLS.OVL`); on a Falcon the
+    DSP does the handshake's sums. This is how it starts on those.
+  - **Through the Gateway**, on an ST or STE: an 8 MHz 68000 would take
+    minutes over each handshake, so the Gateway (a Raspberry Pi on your
+    home network, AERA-Gateway) makes the secure connection to GitHub
+    and EUpdate talks to it in plain HTTP. Install its service on the Pi
+    with `sudo aera-gateway install update`, and give its address in
+    Settings > Secure (the port is 8680)
+- TOS, EmuTOS, MagiC or MiNT, and a screen 640 pixels wide: ST high or
+  medium, a TT or Falcon mode (the Falcon's 640×480 shows more of each
+  list); in ST low it says so and quits
 - About 500 KB free when EUpdate starts, and room for the biggest file
   you download: a release's file is held in memory until it is whole,
   then written in one go (TT RAM when there is some)
@@ -32,13 +41,14 @@ runs.
 
 The latest release on EUpdate's GitHub page
 (github.com/whomper/EUpdate/releases) is two zips: `EUPDATE-x.y.zip` for
-a Falcon or a TT, and `EUPDATE-x.y-FIREBEE.ZIP` for the FireBee, the same
+an ST, an STE, a TT or a Falcon, and `EUPDATE-x.y-FIREBEE.ZIP` for the FireBee, the same
 files built for its ColdFire. Unpack the one for your machine into a
 folder of its own, on any drive:
 
 ```
 EUPDATE.PRG   the program
-TLS.OVL       its TLS, loaded when EUpdate first talks to GitHub
+TLS.OVL       its TLS for a Direct connection, loaded when EUpdate first
+              talks to GitHub (an ST through the Gateway needs it not)
 EUPDATE.HYP   this guide, for EHypView or ST-Guide (the Help key opens it)
 DEFAULTS.INF  what EUpdate follows on its first start
 CACERT.PEM    the root certificates GitHub's are checked against
@@ -192,8 +202,9 @@ ECALST.ACC,ECALST.PRG   ->  -
 
 When you follow a repository, EUpdate suggests rules from its latest
 release: when it has an edition and its ST twin (`ECAL.ACC` and
-`ECALST.ACC`), the ST edition is left out, as EUpdate runs on a Falcon or
-TT; desk accessories go to the root of the boot drive. Change them as
+`ECALST.ACC`), the other machine's edition is left out: the ST edition on
+a TT or Falcon, the other on an ST; desk accessories go to the root of
+the boot drive. Change them as
 you like.
 
 ### TLS.OVL and the end of the ST editions
@@ -324,6 +335,11 @@ window.
   while it is on.
   The dialogs and alerts take the AES's own look: 3D where it has one
   (TOS 4, MagiC, XaAES, EmuTOS in colour), flat elsewhere.
+- **Secure**: how EUpdate reaches GitHub. **Direct connection** (TLS on
+  this Atari, a 68020 or better), the same as Options > Direct
+  connection; or, with it off, **Through the Gateway**: its Address and
+  Port (8680, the Gateway's `update` service). Ticking Direct connection
+  loads `TLS.OVL` at once, and says so if it can't.
 - **Advanced**: whether the Falcon's DSP checks GitHub's certificates
   and does the key exchange (else the 68030 does it all), and the
   log, `EUPDATE.LOG` (**Write a log**).
@@ -367,6 +383,14 @@ fixed-width GDOS font under NVDI or SpeedoGDOS.
   `ROOTS.DAT` next to `EUPDATE.PRG`.
 - **"TLS.OVL is missing"** or **"damaged"**: copy `TLS.OVL` from
   EUpdate's latest release next to `EUPDATE.PRG`.
+- **"EUpdate reaches GitHub through the Gateway on this Atari"**: an ST
+  has no Direct connection; give the Gateway's address in Settings >
+  Secure.
+- **"The Gateway doesn't answer: is it on?"**: the Pi is off, its address
+  or port is wrong, or its `update` service isn't installed
+  (`aera-gateway status` on the Pi says).
+- **"The Gateway: ..."**: the Gateway's own reason, such as an address it
+  doesn't let in (its `--allow`), or a server that isn't GitHub.
 - **"GitHub's limit is reached"**: 60 questions an hour without a
   token; wait, or add one (see [Your GitHub token](#your-github-token)).
 - **"GitHub didn't take the token"**: it has expired or was mistyped:

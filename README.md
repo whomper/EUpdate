@@ -2,7 +2,7 @@
 
 <img src="docs/icon.png" width="96" align="right" alt="EUpdate icon: a floppy disk, git's mark and a green arrow down">
 
-The latest releases of GitHub repositories, straight to the Atari Falcon and TT: a GEM program that
+The latest releases of GitHub repositories, straight to the Atari (ST, STE, TT, Falcon, FireBee): a GEM program that
 finds repositories on GitHub, follows the ones you choose into folders of your choice, and updates
 them with a click or on a schedule.
 
@@ -13,7 +13,8 @@ them with a click or on a schedule.
 - **Follow** a repository into a folder and see at a glance whether you are current.
 - **Update** one, several or all with a click, or on a schedule.
 - **Every file where it belongs:** zips unpacked, accessories to `C:\`, 8+3 names, safe writes.
-- **TLS on the Atari itself**, the handshake on the Falcon's DSP; no gateway.
+- **TLS on the Atari itself** on a TT or Falcon (the handshake on the Falcon's DSP), or **through the
+  Gateway** on an ST: one program for every Atari.
 - **A GitHub token** is optional and kept encrypted; it goes only to GitHub's API.
 - **Light:** about 280 KB, and 140 KB of `TLS.OVL` loaded when it first talks to GitHub.
 
@@ -22,13 +23,13 @@ them with a click or on a schedule.
 ## Getting started
 
 Download the **[latest release](https://github.com/whomper/EUpdate/releases/latest)**: `eupdate-x.y.zip`
-for a Falcon or a TT, `eupdate-x.y-firebee.zip` for the FireBee (the same files built for its ColdFire),
+for an ST, STE, TT or Falcon, `eupdate-x.y-firebee.zip` for the FireBee (the same files built for its ColdFire),
 and unpack it into a folder of its own:
 
 | File | What it is |
 |---|---|
 | `EUPDATE.PRG` | the program |
-| `TLS.OVL` | its TLS, the AERA family's: needed to reach GitHub |
+| `TLS.OVL` | its TLS, the AERA family's: for a Direct connection (a TT, a Falcon) |
 | `CACERT.PEM`, `ROOTS.DAT` | the root certificates |
 | `EUPDATE.HYP` | the user guide; the Help key opens it |
 | `DEFAULTS.INF` | what it follows on its first start: the AERA programs |
@@ -38,7 +39,8 @@ and unpack it into a folder of its own:
 2. Load STinG (or run MiNT with MiNTnet).
 3. Start EUpdate: **Check** (^R), then **Update** (^D). **Help** opens the guide.
 
-**Needs:** a Falcon or TT; TOS 3 or 4, EmuTOS, MagiC or MiNT; 640×400 or larger; about 500 KB free
+**Needs:** any Atari from a 1 MB ST; on an ST, the Gateway (`sudo aera-gateway install update` on the
+Pi, its address in Settings > Secure); TOS, EmuTOS, MagiC or MiNT; a screen 640 pixels wide; about 500 KB free
 and room for the biggest download; STinG or MiNTnet. The guide has the tips: `FOLDR100.PRG` under
 TOS, STinG's Delay, and a GitHub token for more than 60 questions an hour.
 
@@ -47,6 +49,7 @@ TOS, STinG's Delay, and a GitHub token for more than 60 questions an hour.
 ```
 Falcon, TT:  Atari (EUpdate, TLS 1.2, the DSP) ---TLS---> api.github.com
                                                ---TLS---> where GitHub sends the files
+ST, STE:     Atari (EUpdate) ---HTTP---> Gateway (updategate, 8680) ---TLS---> GitHub
 ```
 
 ## Building
@@ -66,6 +69,8 @@ More (tests, fuzzing, the help file, releases, how it talks to GitHub):
 src/        the core: HTTP, JSON, GitHub's API, zips, updating
 ui/         the GEM side: window, lists, dialogs, menus
 common/     the code the AERA programs share (from AERA-Atari)
+gate/       updategate, the Gateway's service for EUpdate on an ST (AERA-Gateway takes it)
+gateway/    the Gateway's shared code (from AERA-Gateway, read-only)
 ```
 
 ## Tests
