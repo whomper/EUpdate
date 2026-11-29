@@ -89,12 +89,15 @@ def main():
     # start; the window; Settings (^,) and Undo; the About box from the
     # first menu (its title at the menu bar's left) and Return; the file
     # selector from Get info (^I on the row): dragged 120 pixels left by
-    # its title bar and cancelled at its new place, then Undo; ^Q
+    # its title bar and cancelled at its new place, then Undo; Find (^F),
+    # "eftp" typed into its field (common's field.c: a letter at the end by
+    # objc_edit alone, 48924ed), Undo; ^Q
     args += ["--wait", "70", "--steps",
              "shot; ctrl ,; wait 4; shot; key 0x61; wait 3; click 40 8; wait 2; click 60 30; wait 4; "
              "shot; key 0x1c; wait 3; shot; "
              "click 100 120; wait 2; ctrl i; wait 4; shot; click %d %d; wait 5; shot; "
              "drag %d %d %d %d; wait 3; shot; click %d %d; wait 4; shot; key 0x61; wait 3; "
+             "ctrl f; wait 4; shot; key e; key f; key t; key p; wait 3; shot; key 0x61; wait 3; "
              "ctrl q; wait 8; shot" % (CHOOSE + FSEL_DRAG + (FSEL_CANCEL[0] - (FSEL_DRAG[0] - FSEL_DRAG[2]),
                                                            FSEL_CANCEL[1]))]
     print("on", "FreeMiNT 1.17.0 + XaAES with the reference NVDI, EmuTOS 1.4 under it,",
@@ -122,6 +125,12 @@ def main():
         check(back < 0.01, "Get info whole again after the selector (%.4f differs)" % back)
     else:
         check(False, "the screenshots of the file selector (%d shots)" % len(g))
+    if len(g) >= 11:
+        typed = changed(os.path.join(shots, g[8]), os.path.join(shots, g[9]), (0, 0, 640, 480))
+        check(0 < typed < 0.02, "Find: four letters typed into its field (%.4f of the screen changed; "
+                                "%s to look at)" % (typed, g[9]))
+    else:
+        check(False, "the screenshots of Find (%d shots)" % len(g))
     hl = os.path.join(work, "w", "hatari.log")
     htext = open(hl, errors="replace").read() if os.path.exists(hl) else ""
     # (Hatari logs every bus error as a warning, the hardware probes of
