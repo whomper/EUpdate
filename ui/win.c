@@ -619,6 +619,48 @@ void win_redraw(WIN *w, GRECT *area)
 		main_redraw(&a);
 }
 
+/* a whole row of w turned over on the screen, through the window's
+   rectangle list: a selection taken off or put on in black and white on a
+   68000, where a selected row is its plain row inverted (lists.c's
+   bar_by_xor). 0 when it can't be (a row not wholly shown, colour, the
+   VDI's screen): the caller draws it */
+int win_xor_line(WIN *w, long line)
+{
+	GRECT a;
+	short i, n, p[4];
+	long y = (line - w->top) * ch;
+	if (colour || !scr_cpu_wins() || y < 0 || y + ch > w->work.h - w->head_h || main_h <= 0 || main_iconified)
+		return 0;
+	if (owed.w > 0) {		/* what is owed drawn first: it may hold the row */
+		GRECT o = owed;
+		owed.w = 0;
+		redraw_now(&o);
+	}
+	a.x = w->work.x;
+	a.y = w->work.y + w->head_h + (short)y;
+	a.w = w->work.w;
+	a.h = ch;
+	hold();
+	n = rect_list();
+	if (n < 0) {
+		let_go();
+		return 0;
+	}
+	for (i = 0; i < n; i++) {
+		GRECT c = rl[i];
+		if (!intersect(&a, &c))
+			continue;
+		p[0] = c.x;
+		p[1] = c.y;
+		p[2] = c.x + c.w - 1;
+		p[3] = c.y + c.h - 1;
+		clip_on(&c);		/* scr_xor keeps to text_clip's clip */
+		scr_xor(vdi_h, p);
+	}
+	let_go();
+	return 1;
+}
+
 void win_redraw_all(void)
 {
 	main_redraw(0);

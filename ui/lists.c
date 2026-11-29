@@ -284,7 +284,7 @@ void repo_redraw(REPO *r)
 static void select_only(long row)
 {
 	short i, lo = -1, hi = -1, changed[2], n = 0, scrolled;
-	long top = w_repos.top;
+	long top = w_repos.top, had = repos_selected();
 	for (i = 0; i < nrepos; i++)
 		if (repos[i]->sel != (i == row)) {
 			repos[i]->sel = (short)(i == row);
@@ -306,6 +306,10 @@ static void select_only(long row)
 		for (i = 0; i < n; i++) {
 			if (scrolled && changed[i] == row)
 				continue;
+			/* in black and white on a 68000 the row on the screen is its
+			   plain row, inverted when selected: turned over, not drawn */
+			if (win_xor_line(&w_repos, changed[i]))
+				continue;
 			if (lo >= 0 && changed[i] - hi > 1) {	/* apart: each on its own */
 				win_redraw_lines(&w_repos, lo, hi - lo + 1);
 				lo = -1;
@@ -318,7 +322,10 @@ static void select_only(long row)
 			win_redraw_lines(&w_repos, lo, hi - lo + 1);
 	}
 	win_batch(0);
-	toolbar_redraw();
+	/* the toolbar's Update follows a selection; one row for another
+	   changes nothing there (a check of it every Down: an 8 MHz ST's 5 ms) */
+	if (!(had > 0 && row >= 0))
+		toolbar_redraw();
 }
 
 void repos_select_all(void)

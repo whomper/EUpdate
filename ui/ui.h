@@ -50,6 +50,7 @@ void win_info(WIN *w, const char *info);
 void win_title(WIN *w, const char *title);
 void win_redraw(WIN *w, GRECT *area);	/* area NULL = its lines */
 void win_redraw_lines(WIN *w, long first, long n);
+int  win_xor_line(WIN *w, long line);	/* a whole row turned over (a selection), 0: draw it */
 void win_redraw_all(void);
 int  win_sliders_owed(void);		/* a scroll's slider not set yet */
 void win_sliders(void);			/* set it now */
