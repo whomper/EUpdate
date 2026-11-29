@@ -21,7 +21,12 @@ No other AERA program is fetched or loaded (decided 8 Nov 2026; the
 guidelines 1.2): the real ones together, as accessories too, are the
 hub's family checks (AERA-Atari, common/tests/family/acc_all.py).
 
-    family_test.py WORK [MACHINE]      (MACHINE: Falcon:16, FireBee:16; Xvfb, xdotool)
+    family_test.py WORK [MACHINE]      (MACHINE: Falcon:16, FireBee:16, ST-1:mono; Xvfb, xdotool)
+
+On an ST (ST-1:mono: 1 MB, the family's smallest) EUPDATE.PRG has no Direct
+connection: the same releases come through the Gateway's update service,
+the rules an ST's (the Falcon editions left out), and a release bigger than
+the ST's memory (EWeb's, some 4.8 MB) goes to the disk as it comes.
 
 the reference TOS 4.04 and NVDI are used when this machine has them
 (machines.py: ~/.aera/tos, AERA_WITH_NVDI=1); EmuTOS otherwise.
@@ -40,6 +45,8 @@ from gui_test import wait_port, check, TOP
 work = os.path.abspath(sys.argv[1])
 spec = sys.argv[2] if len(sys.argv) > 2 else "Falcon:16"
 FB = spec.startswith("FireBee")
+ST = spec.startswith("ST")  # an 8 MHz ST: through the Gateway (gate/updategate.py), 29 Nov 2026
+GATE = 18770
 MARK = b"FireBee"           # a FireBee package's file starts so (standin_family.py)
 PORT = 18760
 FILES_HOST = "127.0.0.2"      # GitHub's files are on a host of their own
@@ -97,6 +104,10 @@ def port_taken(port):
         s.close()
 
 
+class StDone(Exception):
+    """an ST's run has had its checks"""
+
+
 def main():
     # another family_test's servers on these ports would answer with its
     # own CA's chain: every check then fails on the certificate
@@ -131,12 +142,14 @@ def main():
     one_for_all = "TLS.OVL" in eftp and "EFTPST.PRG" not in eftp
     with open(os.path.join(hd, "eupdate.inf"), "w", newline="") as f:
         f.write("[OPTIONS]\r\nNATFEATS=1\r\nCHECK=1\r\nFETCH=1\r\nLOG=1\r\nAPIBASE=%s://127.0.0.1:%d\r\n" % ("http" if FB else "https", PORT))
+        if ST:
+            f.write("FALCON=0\r\nGATE=127.0.0.1\r\nGATEPORT=%d\r\n" % GATE)
         for repo, have in FOLLOW:
             # EHypView's UNZIP off: an AERA release of zips alone is unpacked anyway
             f.write("[REPO]\r\nREPO=whomper/%s\r\nFOLDER=C:\\NET\\%s\r\nUNZIP=%d\r\nHAVE=%s\r\n" %
                     (repo, repo.upper()[:8], repo != "EHypView", tags[repo] if have else ""))
-            if repo in SKIP:
-                f.write("RULE=%s;-\r\n" % SKIP[repo])
+            if repo in SKIP:       # an ST leaves the other edition out (up_suggest)
+                f.write("RULE=%s;-\r\n" % (SKIP[repo].replace("ST.", ".") if ST else SKIP[repo]))
             if repo in ACCS:
                 f.write("RULE=*.ACC;C:\\\r\n")
     chain, key = os.path.join(work, "chain.pem"), os.path.join(work, "leaf.key")
@@ -144,6 +157,13 @@ def main():
                              cache, chain, key, os.path.join(work, "ecchain.pem"), os.path.join(work, "ecleaf.key")],
                             stdout=subprocess.DEVNULL, env=dict(os.environ, FILES_HOST=FILES_HOST, PLAIN="1" if FB else ""))
            for port in (PORT, PORT + 1)]
+    if ST:      # the Gateway's update service: TLS to the stand-ins, checked against their root
+        srv.append(subprocess.Popen([sys.executable, os.path.join(TOP, "gate", "updategate.py"), "--port", str(GATE),
+                                     "--bind", "127.0.0.1", "--host", "127.0.0.1", "--host", FILES_HOST,
+                                     "--allow-local", "--cafile", os.path.join(work, "root.pem")],
+                                    stderr=subprocess.DEVNULL,
+                                    env=dict(os.environ, PYTHONPATH=os.path.join(TOP, "gateway"))))
+        wait_port(GATE)
     wait_port(PORT)
     wait_port(PORT + 1, FILES_HOST)
     os.environ["AERA_WITH_ACCS"] = ""         # EUpdate alone: no AERA accessory beside it (1.2)
@@ -172,6 +192,21 @@ def main():
             have[lines.get("REPO", "")] = lines.get("HAVE", "")
         for repo, _ in FOLLOW:
             check(have.get("whomper/" + repo) == tags[repo], "%s %s downloaded" % (repo, tags[repo]))
+        if ST:
+            check(os.path.exists(ci_path(hd, "NET/EMAIL/emailst.prg")) and
+                  not os.path.exists(ci_path(hd, "NET/EMAIL/email.prg")), "on an ST: EMAILST.PRG, not EMAIL.PRG")
+            log = open(ci_path(hd, "eupdate.log"), errors="replace").read()
+            check("TLS.OVL" not in log or " loaded" not in log, "no TLS.OVL loaded on the 68000")
+            big = max(os.path.getsize(os.path.join(d, n)) for d, _, fs in os.walk(cache) for n in fs
+                      if n.endswith(".zip"))
+            check(os.path.exists(ci_path(hd, "NET/EWEB/eweb.hyp")) or os.path.exists(ci_path(hd, "NET/EWEB/ewebst.prg")),
+                  "EWeb's release, %d KB, more than the ST's memory, through the disk" % (big // 1024))
+            for l in log.split("\n"):
+                if "free: ST RAM" in l:
+                    print("     the machine:", l.split(" -- ")[-1][:160], flush=True)
+                    break
+            check(not os.path.exists(ci_path(hd, "crash.log")), "no CRASH.LOG")
+            raise StDone()
         check(not os.path.exists(ci_path(hd, "NET/EMAIL/emailst.prg")), "the ST editions left out")
         check(FB or os.path.exists(ci_path(hd, "sigs.dat")), "the checked signatures kept in SIGS.DAT")
         # this machine's package, every file
@@ -253,6 +288,8 @@ def main():
         check("quit: out of the AES" in log and "quit: the crash catcher off" in log,
               "the quit's steps in EUPDATE.LOG, to the AES's end")
         check(not os.path.exists(ci_path(hd, "crash.log")), "no CRASH.LOG after the quit")
+    except StDone:
+        pass                # an ST's run: the Falcon's window checks don't apply
     finally:
         r.stop()
         m.stop()
