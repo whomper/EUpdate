@@ -294,11 +294,16 @@ test: $(OBJDIR)/unit $(addprefix $(OBJDIR)/replay_,$(FUZZERS))
 	  $(OBJDIR)/replay_$$f tests/fuzz/seeds/$$f $$(ls -d tests/fuzz/found/$$f 2>/dev/null) || exit 1; \
 	done
 
+# updategate, the Gateway's service for EUPDST.PRG (gate/; AERA-Gateway
+# takes it with its tools/sync-update.sh), against gateway/'s aeragate.py
+gatetest:
+	python3 -m unittest discover -s gate -p 'test_*.py'
+
 itest: $(OBJDIR)/eupd-cli
 	python3 tests/integration.py $(OBJDIR)/eupd-cli
 
-# a release (the guidelines 7.4, 22 Nov 2026: "Remove all files from
-# root and just have two ZIP files, one for each platform"): two zips in
+# a release (the guidelines 7.4, decided 22 Nov 2026: no loose files,
+# one zip for each platform): two zips in
 # dist/, every file and folder in them in lowercase (the guidelines 6.6:
 # MiNT's ext2 tells the cases apart), the icons in icons/:
 # - eupdate-x.y.zip, the Falcon's and the TT's: EUPDATE.PRG and TLS.OVL
@@ -331,4 +336,4 @@ binary/defaults.inf: defaults.inf VERSION | binary
 clean:
 	rm -rf $(OBJDIR) binary dist
 
-.PHONY: all help icons dist test itest clean fuzz prof cftest FORCE
+.PHONY: all help icons dist test itest gatetest clean fuzz prof cftest FORCE

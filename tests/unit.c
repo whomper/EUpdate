@@ -936,8 +936,8 @@ static void test_plain(void)
 }
 
 /* ---------------- the FireBee's package ----------------
- * (the guidelines 7.4, 22 Nov 2026: "two packages, one for FireBee
- * and the other for standard ST") a FireBee takes NAME-X.Y-firebee.zip
+ * (the guidelines 7.4, decided 22 Nov 2026: two packages, the FireBee's
+ * and the other Ataris') a FireBee takes NAME-X.Y-firebee.zip
  * alone, every other Atari anything but it; a release without one as
  * before. Its EUPDATE.PRG takes 2.10-2.14's EUPDFB.PRG's place */
 static void test_firebee(void)
