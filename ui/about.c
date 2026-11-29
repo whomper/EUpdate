@@ -23,12 +23,13 @@ extern const char app_version[];
 void dlg_about(void)
 {
 	static char net[80], gh[60], mem[80];
-	ABOUT a = { "EUpdate", app_version, "GitHub releases for the Atari Falcon and TT",
+	ABOUT a = { "EUpdate", app_version, "GitHub releases for the Atari",
 		    { net, gh, mem }, { "Git logo by Jason Long, CC BY 3.0", 0, 0 },
 		    icon_bits, icon16_px, icon16_rgb, icon256_px, icon256_rgb };
 	/* 1: the connection: online while EUpdate talks to GitHub, ready
 	   between; with no network neither (the DSP's part is in EUPDATE.LOG) */
-	about_net_line(net, sizeof(net), net_stack(), ABOUT_DIRECT,
+	about_net_line(net, sizeof(net), net_stack(),
+		       opt.falcon ? ABOUT_DIRECT : opt.gate[0] ? ABOUT_GATEWAY : ABOUT_NO_GATEWAY,
 		       !strcmp(net_stack(), "none") ? 0 : running ? ABOUT_ONLINE : ABOUT_READY);
 	/* 2: EUpdate's own: what GitHub still allows this hour */
 	if (gh_rate_left >= 0)

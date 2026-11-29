@@ -35,6 +35,13 @@ void http_close_all(void);	/* close the kept connections */
    fn's non-zero stops the answer: "the download can't be written" */
 void http_sink(int (*fn)(void *u, const char *p, long n), void *u);
 
+/* through the Gateway (an Atari without a Direct connection, the
+   guidelines 7.3): its address, "" for none, and its update service's
+   port. Set, every request goes to it in plain HTTP in proxy form ("GET
+   https://api.github.com/... HTTP/1.1"), and it makes the HTTPS request */
+extern char http_gate[64];
+extern unsigned short http_gate_port;
+
 /* how EUpdate names itself to servers (GitHub wants a User-Agent) */
 extern char http_user_agent[48];
 /* told as the body comes: bytes so far, and how many there will be (-1

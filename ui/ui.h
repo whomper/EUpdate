@@ -129,6 +129,7 @@ int  dlg_ask(const char *title, const char *label, char *buf, short len);
 int  find_dialog(char *text, int size, int *owners);
 int  dlg_follow(REPO *r, const char *desc, int is_new, int *now);	/* 1 = OK; 2 = OK, then What's new... */
 int  dlg_settings(void);
+int  dlg_direct_ok(void);	/* main.c: TLS.OVL loads, or its alert and 0 */
 void dlg_about(void);
 void about_warm(void);
 void keys_dialog(void);
@@ -140,7 +141,7 @@ enum {
 	C_FOLLOW, C_FIND, C_QUIT,
 	C_COPY, C_SELALL,
 	C_CHECK, C_UPDATE, C_UPDNEW, C_AGAIN, C_INFO, C_UNFOLLOW,
-	C_SETTINGS, C_FONT, C_PLOG,
+	C_SETTINGS, C_FONT, C_DIRECT, C_PLOG,
 	C_HELP, C_KEYS,
 	C_NOTES
 };

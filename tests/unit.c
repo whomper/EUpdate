@@ -284,6 +284,21 @@ static void test_gh(void)
 		CHECK(!strcmp(sub.rule[0].names, "ECAL.ACC"));
 	}
 
+	/* a first start on an ST: DEFAULTS.INF's rule that leaves an ST
+	   edition out leaves its Falcon program out instead; others alone */
+	{
+		memset(&sub, 0, sizeof(sub));
+		str_copy(sub.rule[0].names, "ewebst.prg", sizeof(sub.rule[0].names));
+		str_copy(sub.rule[0].folder, "-", sizeof(sub.rule[0].folder));
+		str_copy(sub.rule[1].names, "*.ACC", sizeof(sub.rule[1].names));
+		str_copy(sub.rule[1].folder, "C:\\", sizeof(sub.rule[1].folder));
+		str_copy(sub.rule[2].names, "LIST.TXT", sizeof(sub.rule[2].names));
+		str_copy(sub.rule[2].folder, "-", sizeof(sub.rule[2].folder));
+		up_st_defaults(&sub);
+		CHECK(!strcmp(sub.rule[0].names, "eweb.prg") && !strcmp(sub.rule[1].names, "*.ACC"));
+		CHECK(!strcmp(sub.rule[2].names, "LIST.TXT"));
+	}
+
 	/* no release; then no repository */
 	say("HTTP/1.1 404 Not Found\r\nContent-Length: 2\r\n\r\n{}" FUZZ_NET_NEXT
 	    "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}" FUZZ_NET_NEXT
@@ -729,6 +744,24 @@ static void test_store(void)
 		str_copy(opt.token, "ghp_secret;with stuff", sizeof(opt.token));
 		CHECK(store_save() == 0);
 		free(t0);
+	}
+	{
+		/* how it reaches GitHub (7.3, 7.4): no FALCON= at first (main.c
+		   sets it by the CPU); then a Direct connection, the Gateway's
+		   address and port, as written and read again */
+		CHECK(opt.falcon == -1 && opt.gateport == 8680 && !opt.gate[0]);
+		opt.falcon = 0;
+		str_copy(opt.gate, "192.168.1.5", sizeof(opt.gate));
+		opt.gateport = 8681;
+		CHECK(store_save() == 0);
+		opt.falcon = 1;
+		opt.gate[0] = 0;
+		opt.gateport = 1;
+		store_init(dir);
+		CHECK(opt.falcon == 0 && !strcmp(opt.gate, "192.168.1.5") && opt.gateport == 8681);
+		while (nrepos)
+			repo_delete(repos[0]);
+		store_init(dir);
 	}
 	CHECK(!strcmp(repos[0]->folder, "C:\\NET\\EFTP") && !strcmp(repos[0]->files, "*.PRG,*.HYP"));
 	CHECK(repos[0]->unzip == 1 && !strcmp(repos[1]->have, "v2.21"));

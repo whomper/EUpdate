@@ -430,7 +430,7 @@ static short d_do(const char *name, short edit)
  * words), framed fields and choice buttons that open a list. */
 
 enum {
-	T_FETCH, T_SHORTEN, T_COLOUR, T_LOG, T_DSP, T_UNZIP, T_NOW,
+	T_FETCH, T_SHORTEN, T_COLOUR, T_LOG, T_DSP, T_UNZIP, T_NOW, T_DIRECT,
 	/* choices, one of a group: when to check; what Find looks for */
 	T_NEVER, T_START, T_EVERY, T_REPOS, T_OWNERS, NT
 };
@@ -862,7 +862,7 @@ int dlg_follow(REPO *r, const char *desc, int is_new, int *now)
  * the parts in a list on the left, the chosen part's settings on the
  * right. */
 
-static char s_hours[4], s_token[100];
+static char s_hours[4], s_token[100], s_gate[64], s_gateport[6];
 
 static void part_checks(short x, short y)
 {
@@ -908,6 +908,20 @@ static void part_look(short x, short y)
 	d_add(G_STRING, 0, 0, (long)"new in orange, current in teal", x + 3, ROW(2), 30, 1);
 }
 
+/* the family's Secure page (the guidelines 5.x, 7.3, 7.4): how EUpdate
+   reaches GitHub, in the same words as every app's */
+static void part_secure(short x, short y)
+{
+	rows_at(y);
+	d_tick(x, ROW(0), "Direct connection", T_DIRECT);
+	d_add(G_STRING, 0, 0, (long)"TLS on this Atari (68020 or better)", x + 3, ROW(1), 35, 1);
+	d_add(G_STRING, 0, 0, (long)"Through the Gateway:", x, ROW(3), 20, 1);
+	d_add(G_STRING, 0, 0, (long)"Address", x + 3, ROW(4), 7, 1);
+	d_field(x + 11, ROW(4), s_gate, 26, sizeof(s_gate) - 1, 'X');
+	d_add(G_STRING, 0, 0, (long)"Port", x + 3, ROW(5), 4, 1);
+	d_field(x + 11, ROW(5), s_gateport, 5, 5, '9');
+}
+
 static void part_advanced(short x, short y)
 {
 	rows_at(y);
@@ -922,7 +936,7 @@ static void part_advanced(short x, short y)
 
 int dlg_settings(void)
 {
-	static const char *names[] = { "  Checks", "  Files", "  GitHub", "  Look", "  Advanced" };
+	static const char *names[] = { "  Checks", "  Files", "  GitHub", "  Look", "  Secure", "  Advanced" };
 	short k, from, gap = (short)(gl_hchar / 2), ok, r;
 	snprintf(s_hours, sizeof(s_hours), "%d", opt.hours);
 	str_copy(s_token, opt.token, sizeof(s_token));
@@ -934,6 +948,9 @@ int dlg_settings(void)
 	s_on[T_COLOUR] = opt.colour;
 	s_on[T_LOG] = opt.log;
 	s_on[T_DSP] = opt.dsp;
+	s_on[T_DIRECT] = opt.falcon > 0;
+	str_copy(s_gate, opt.gate, sizeof(s_gate));
+	snprintf(s_gateport, sizeof(s_gateport), "%u", opt.gateport);
 	d_begin(SX + 42, 16);
 	nticks = 0;
 	npages = 0;
@@ -943,14 +960,14 @@ int dlg_settings(void)
 	/* the list: plain words on white, the chosen one in a black bar, a
 	   line between it and the settings */
 	d_add(G_BOX, 0, 0, 0x00001171L, SW, 1, (short)(0 | (1 << 8)), 15);
-	for (k = 0; k < 5; k++) {
+	for (k = 0; k < 6; k++) {
 		npages++;
 		page_tab[npages] = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(names[k], 0, 0x1180),
 					 0, (short)((2 + k * 2) | ((k * gap) << 8)),
 					 (short)(SW | (0 << 8)), 1);
 	}
 	page_box = d_add(G_IBOX, 0, 0, 0, SX - 1, 2, 42, 12);
-	for (k = 1; k <= 5; k++) {
+	for (k = 1; k <= 6; k++) {
 		from = nobj;
 		adding_page = k;
 		d_add(G_STRING, 0, 0, (long)(names[k - 1] + 2), SX, 2, (short)strlen(names[k - 1] + 2), 1);
@@ -960,6 +977,7 @@ int dlg_settings(void)
 		case 2: part_files(SX, 4); break;
 		case 3: part_github(SX, 4); break;
 		case 4: part_look(SX, 4); break;
+		case 5: part_secure(SX, 4); break;
 		default: part_advanced(SX, 4);
 		}
 		page_mark(from);
@@ -991,6 +1009,24 @@ int dlg_settings(void)
 			dlg_draw(tree, 0);
 			continue;
 		}
+		if (r == ok && (atol(s_gateport) < 1 || atol(s_gateport) > 65535L)) {
+			tree[r].ob_state &= ~SELECTED;
+			alert(1, "[1][The Gateway's port is|a number from 1 to 65535.][ OK ]");
+			if (cur_page != 5)
+				show_page(5, 0);
+			dlg_draw(tree, 0);
+			continue;
+		}
+		if (r == ok && s_on[T_DIRECT] && opt.falcon <= 0 && !dlg_direct_ok()) {
+			/* Direct connection ticked: TLS.OVL loaded now, so what is
+			   wrong is said at once (7.4); the tick taken off */
+			tree[r].ob_state &= ~SELECTED;
+			s_on[T_DIRECT] = 0;
+			if (cur_page != 5)
+				show_page(5, 0);
+			dlg_draw(tree, 0);
+			continue;
+		}
 		break;
 	}
 	close_box(r);
@@ -1004,6 +1040,9 @@ int dlg_settings(void)
 	opt.colour = s_on[T_COLOUR];
 	opt.log = s_on[T_LOG];
 	opt.dsp = s_on[T_DSP];
+	opt.falcon = s_on[T_DIRECT];
+	str_copy(opt.gate, str_trim(s_gate), sizeof(opt.gate));
+	opt.gateport = (unsigned short)atol(s_gateport);
 	str_copy(opt.token, str_trim(s_token), sizeof(opt.token));
 	return 1;
 }

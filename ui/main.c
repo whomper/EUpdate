@@ -75,6 +75,7 @@ static const MBAR_ITEM m_opts[] = {
 	{ "Settings...", "^,", C_SETTINGS },
 	{ "Font...", 0, C_FONT },
 	{ "-", 0, 0 },
+	{ "Direct connection", 0, C_DIRECT },
 	{ "Write a log", 0, C_PLOG },
 	{ 0, 0, 0 }
 };
@@ -112,7 +113,7 @@ void menu_update(void)
 	static long shown = -1;
 	long sel = repos_selected(), now;
 	int idle = !running, news = found_new_count() > 0, i;
-	short on[13];
+	short on[14];
 	on[0] = idle;
 	on[1] = idle;
 	on[2] = win_focused() == &w_repos ? sel > 0 : w_found.total > 0;
@@ -126,13 +127,16 @@ void menu_update(void)
 	on[10] = idle;
 	on[11] = idle && sel == 1;	/* What's new... (was the Hebrew keyboard's tick: F10 alone now) */
 	on[12] = opt.log != 0;
-	for (now = 0, i = 0; i < 13; i++)
+	on[13] = opt.falcon > 0;
+	for (now = 0, i = 0; i < 14; i++)
 		now |= (long)on[i] << i;
 	for (i = 0; i < 12; i++)
 		if (shown < 0 || ((shown ^ now) >> i & 1))
 			enable(cmds[i], on[i]);
 	if (shown < 0 || ((shown ^ now) >> 12 & 1))
 		menu_icheck(mb.tree, mbar_object(&mb, C_PLOG), on[12]);
+	if (shown < 0 || ((shown ^ now) >> 13 & 1))
+		menu_icheck(mb.tree, mbar_object(&mb, C_DIRECT), on[13]);
 	shown = now;
 }
 
@@ -166,6 +170,42 @@ static void set_logging(void)
 		path_join(conn_logfile, sizeof(conn_logfile), opt.workdir, "eupdate.log");
 	else
 		conn_logfile[0] = 0;
+}
+
+/* how EUpdate reaches GitHub (the guidelines 7.3, 7.4): a Direct
+   connection (TLS.OVL), or through the Gateway's update service */
+static void set_route(void)
+{
+	str_copy(http_gate, opt.falcon ? "" : opt.gate, sizeof(http_gate));
+	http_gate_port = opt.gateport;
+	http_close_all();		/* a kept connection goes the old way */
+}
+
+/* Settings' Direct connection ticked: TLS.OVL loads (7.4), else its
+   alert, and 0 */
+int dlg_direct_ok(void)
+{
+	char err[120];
+	if (running || tls_ovl_load(err, sizeof(err)))
+		return 1;
+	alert(1, "[3][%s.][ OK ]", err);
+	return 0;
+}
+
+/* Options > Direct connection: on, TLS.OVL is loaded at once, so what
+   is wrong is said now (7.4), and the tick stays off if it can't be */
+static void set_direct(int on)
+{
+	char err[120];
+	if (on && !running && !tls_ovl_load(err, sizeof(err))) {
+		alert(1, "[3][%s.][ OK ]", err);
+		return;
+	}
+	opt.falcon = (short)on;
+	set_route();
+	falcon_dsp_init();
+	falcon_dsp_ec_init();
+	store_save();
 }
 
 /* the Hebrew keyboard is common's (hebkey.c); when F10 switches it, the
@@ -319,7 +359,11 @@ static int job_begin(void)
 		alert(1, "[3][No network: EUpdate needs STinG|(or MiNTnet) to be loaded.][ OK ]");
 		return 0;
 	}
-	if (pf_size(conn_cacert) < 0) {
+	if (!opt.falcon && !opt.gate[0]) {
+		alert(1, "[3][EUpdate reaches GitHub through|the Gateway on this Atari: give|its address in Settings > Secure.][ OK ]");
+		return 0;
+	}
+	if (opt.falcon && pf_size(conn_cacert) < 0) {
 		alert(1, "[3][EUpdate needs the root|certificates: put CACERT.PEM and|ROOTS.DAT next to EUPDATE.PRG.][ OK ]");
 		return 0;
 	}
@@ -337,7 +381,7 @@ static int job_begin(void)
 	log_machine();
 	/* the TLS, TLS.OVL beside EUPDATE.PRG (the guidelines 7.4): loaded at
 	   the first job once the window is drawn, and what is wrong said then */
-	{
+	if (opt.falcon) {
 		char err[120];
 		if (!tls_ovl_load(err, sizeof(err))) {
 			conn_log("TLS", " -- ", err, strlen(err));
@@ -675,7 +719,7 @@ void follow(const char *full, const char *desc)
 	if (job_begin()) {
 		job_status("Asking GitHub for its latest release...   (Esc stops)");
 		if (up_check(&tmp, &rel) >= 0 && rel.tag[0])
-			up_suggest(&tmp, &rel, 0);	/* EUpdate runs on a Falcon or TT */
+			up_suggest(&tmp, &rel, get_cookie(0x5F435055L) < 20);	/* an ST takes NAMEST.* */
 		job_end();
 		status("");
 		if (conn_stop)
@@ -904,6 +948,7 @@ static void command(short cmd)
 		if (dlg_settings()) {
 			str_copy(gh_token, opt.token, sizeof(gh_token));
 			set_logging();
+			set_route();
 			falcon_dsp_init();
 			falcon_dsp_ec_init();
 			store_save();
@@ -916,6 +961,9 @@ static void command(short cmd)
 		opt.log = !opt.log;
 		set_logging();
 		store_save();
+		break;
+	case C_DIRECT:
+		set_direct(!opt.falcon);
 		break;
 	case C_HELP: help_key_pressed(); break;
 	case C_KEYS: keys_dialog(); break;
@@ -1064,7 +1112,7 @@ const char cpu_alert[] = "[3][EUPDATE.PRG is for the FireBee.|On a Falcon or a T
    (the _CF_ cookie) it says cpu_cf_alert, and goes: there the 68030 code
    ran wrongly, a 68020 divide read as the ColdFire's remainder (a
    tester's FireBee froze with 2.08 and 2.09, 17 Nov 2026) */
-const long cpu_need = 20;
+const long cpu_need = 0;
 const char cpu_alert[] = "[3][EUpdate needs a 68020 or|better: a Falcon or a TT.][ Quit ]";
 #ifndef EU_CF_TEST	/* make cftest: EUPDATE.PRG on the FireBee stand-in, for the rigs */
 const char cpu_cf_alert[] = "[3][EUPDATE.PRG is for the Falcon|and TT. On the FireBee, install|EUpdate's FireBee package.][ Quit ]";
@@ -1146,6 +1194,14 @@ int app_main(void)
 	font_apply();
 	hebrew_kbd_hook = hebrew_changed;
 	set_logging();
+	if (opt.falcon < 0)		/* no FALCON= yet: a Direct connection where it can */
+		opt.falcon = get_cookie(0x5F435055L) >= 20;	/* '_CPU' */
+	if (store_first && get_cookie(0x5F435055L) < 20) {	/* DEFAULTS.INF's rules are a Falcon's */
+		short r;
+		for (r = 0; r < nrepos; r++)
+			up_st_defaults(repos[r]);
+	}
+	set_route();
 	net_init();
 	falcon_dsp_init();
 	falcon_dsp_ec_init();

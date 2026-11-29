@@ -169,6 +169,22 @@ static const char *st_twin(const GHREL *rel, const char *name, char *out, int si
 	return 0;
 }
 
+/* DEFAULTS.INF is written for a Falcon or TT: an AERA program's ST
+   edition left out (RULE=ewebst.prg;-). On an ST it is the other way
+   round: the program the ST edition stands for is left out instead */
+void up_st_defaults(REPO *r)
+{
+	short k;
+	for (k = 0; k < NRULE; k++) {
+		char *s = r->rule[k].names, *dot = strrchr(s, '.');
+		/* an AERA program's ST edition: NAMEST.PRG or NAMEST.ACC */
+		if (strcmp(r->rule[k].folder, "-") || strchr(s, ',') || strchr(s, '*') || !dot || dot - s < 3 ||
+		    strncasecmp(dot - 2, "st", 2) || (strcasecmp(dot, ".prg") && strcasecmp(dot, ".acc")))
+			continue;
+		memmove(dot - 2, dot, strlen(dot) + 1);		/* ewebst.prg -> eweb.prg */
+	}
+}
+
 void up_suggest(REPO *r, const GHREL *rel, int st_machine)
 {
 	char skip[40] = "", twin[64];

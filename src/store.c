@@ -23,6 +23,7 @@ OPTIONS opt;
 REPO *repos[MAXREPO];
 short nrepos;
 int store_lost_token;
+int store_first;
 
 static char inf_path[220];
 /* the 6.1 rule (decided 12 Nov 2026): EUPDATE.INF is written only when
@@ -44,7 +45,8 @@ static void defaults(void)
 	opt.shorten = 1;
 	opt.colour = 1;
 	opt.dsp = 1;
-	opt.falcon = 1;
+	opt.falcon = -1;
+	opt.gateport = 8680;
 	opt.font_id = 1;
 	str_copy(opt.api, "https://api.github.com", sizeof(opt.api));
 }
@@ -167,6 +169,12 @@ static void set_opt(const char *k, const char *v)
 	else if (!strcmp(k, "natfeats")) opt.natfeats = n != 0;
 	else if (!strcmp(k, "colour")) opt.colour = n != 0;
 	else if (!strcmp(k, "dsp")) opt.dsp = n != 0;
+	else if (!strcmp(k, "falcon")) opt.falcon = n != 0;
+	else if (!strcmp(k, "gate")) str_copy(opt.gate, v, sizeof(opt.gate));
+	else if (!strcmp(k, "gateport")) {
+		long port = atol(v);
+		opt.gateport = port > 0 && port < 65536L ? (unsigned short)port : 8680;
+	}
 	else if (!strcmp(k, "window")) {	/* the family's key (D43) */
 		shorts(v, &opt.main_x, 4);
 		had_window = 1;
@@ -242,6 +250,7 @@ int store_init(const char *workdir)
 		path_join(kf, sizeof(kf), workdir, "defaults.inf");
 		buf = pf_load(kf, 0);
 		first = 1;
+		store_first = 1;
 		if (!buf)
 			return 0;
 	}
@@ -360,6 +369,12 @@ static void inf_text(SBUF *b0)
 		opt.log);
 	if (opt.natfeats)	/* (a test rig's: only where it was read) */
 		put_fmt(&b, "1 = the emulator's console (the test rigs')", "NATFEATS", "%d", 1);
+	if (opt.falcon >= 0)
+		put_fmt(&b, "1 = Direct connection: TLS on this Atari (68020 or better, TLS.OVL); 0 = through "
+			    "the Gateway", "FALCON", "%d", opt.falcon);
+	put_str(&b, "the Gateway's address (its update service), for an Atari without a Direct connection",
+		"GATE", opt.gate);
+	put_fmt(&b, "the Gateway's port for EUpdate", "GATEPORT", "%u", opt.gateport);
 	put_fmt(&b, "1 = colours on screens with 16 or more", "COLOUR", "%d", opt.colour);
 	put_fmt(&b, "1 = the DSP does the sums of the secure connections; 0 = the 68030 does", "DSP", "%d",
 		opt.dsp);

@@ -57,8 +57,11 @@ typedef struct {
 				   Settings page, written back only when read */
 	short colour;		/* colours, on screens with 16 or more */
 	short dsp;		/* the DSP does TLS's sums */
-	short falcon;		/* TLS on this Atari: always, as there is no gateway
-				   (common/ui/dsp.c reads it) */
+	short falcon;		/* Direct connection: TLS on this Atari (TLS.OVL; a
+				   68020 or better); 0: through the Gateway; -1: not
+				   in EUPDATE.INF yet (main.c sets it by the CPU) */
+	char gate[64];		/* the Gateway's address (GATE=), "" none */
+	unsigned short gateport;	/* its update service's port (GATEPORT=, 8680) */
 	short main_x, main_y, main_w, main_h;	/* the window, 0 = not yet placed */
 	short pane_h;		/* the repositories pane's height */
 	short font_id, font_pt;	/* text font: VDI font id (1 = system, 0 = find font_name) and size */
@@ -77,6 +80,7 @@ extern OPTIONS opt;
 extern REPO *repos[MAXREPO];
 extern short nrepos;
 extern int store_lost_token;	/* EUPDATE.KEY didn't open the token */
+extern int store_first;		/* this start read DEFAULTS.INF: no EUPDATE.INF yet */
 
 int  store_init(const char *workdir);	/* the number of repositories */
 int  store_save(void);			/* 0 when written */

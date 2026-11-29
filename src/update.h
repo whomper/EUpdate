@@ -45,6 +45,8 @@ const RULE *up_rule(const REPO *r, const char *name);
    (ECAL.ACC, ECALST.ACC) -> the other machine's left out; desk
    accessories -> the boot drive's root. st_machine: this is a 68000 */
 void up_suggest(REPO *r, const GHREL *rel, int st_machine);
+/* a first start's rules (DEFAULTS.INF's, a Falcon's) turned to an ST's */
+void up_st_defaults(REPO *r);
 extern int up_boot_drive;	/* 0 = A:, 2 = C: (the Atari's; for up_suggest) */
 
 /* where the _CF_ cookie is (a FireBee): up_chosen takes an AERA

@@ -18,6 +18,7 @@ H = os.path.dirname(os.path.abspath(__file__))
 CLI = os.path.abspath(sys.argv[1])
 W = os.path.join(H, "..", "build", "itest")
 fails = 0
+GATE = []                   # ["-g", "127.0.0.1:18760"]: through updategate
 
 
 def check(cond, what):
@@ -27,7 +28,7 @@ def check(cond, what):
 
 
 def cli(base, ca, *args, token=None, env=None):
-    cmd = [CLI, "-b", base, "-c", ca, "-l", os.path.join(W, "EUPDATE.LOG")]
+    cmd = [CLI, "-b", base, "-c", ca, "-l", os.path.join(W, "EUPDATE.LOG")] + GATE
     if token:
         cmd += ["-t", token]
     r = subprocess.run(cmd + list(args), capture_output=True, text=True, errors="replace", timeout=60,
@@ -140,6 +141,35 @@ def run(base, ca):
     check(rc == 0 and os.path.getsize(os.path.join(dest, "EUPDATE.HYP")) == 5124, "the files a pattern names")
 
 
+def through_gateway():
+    """an ST's way (the guidelines 7.3): plain HTTP to the Gateway's
+    update service (gate/updategate.py, with gateway/'s aeragate.py), which
+    makes the TLS connection and checks the certificate; the same run, and
+    the token still not past a redirect"""
+    global GATE
+    gw = subprocess.Popen([sys.executable, os.path.join(H, "..", "gate", "updategate.py"), "--port", "18760",
+                           "--bind", "127.0.0.1", "--host", "localhost", "--allow-local",
+                           "--cafile", os.path.join(W, "ca.pem"), "-v"],
+                          stderr=subprocess.PIPE, text=True,
+                          env=dict(os.environ, PYTHONPATH=os.path.join(H, "..", "gateway")))
+    try:
+        gw.stderr.readline()                     # "updategate 1.0 listening..."
+        GATE = ["-g", "127.0.0.1:18760"]
+        os.remove(os.path.join(W, "auth.log")) if os.path.exists(os.path.join(W, "auth.log")) else None
+        # the Atari's CACERT.PEM isn't needed: the Gateway checks (a wrong one given)
+        run("https://localhost:18732", os.path.join(W, "other.pem"))
+        rc, out, err = cli("https://example.org", os.path.join(W, "ca.pem"), "latest", "whomper/EUpdate")
+        check(rc == 1 and "The Gateway: goes to GitHub only, not to example.org" in err, "the Gateway goes to GitHub alone, and says so")
+    finally:
+        GATE = []
+        gw.kill()
+    rc, out, err = cli("https://localhost:18732", os.path.join(W, "ca.pem"), "latest", "whomper/EUpdate",
+                       token="good-token")
+    rc, out, err = subprocess.run([CLI, "-g", "127.0.0.1:18760", "-b", "https://localhost:18732", "latest",
+                                   "whomper/EUpdate"], capture_output=True, text=True).returncode, "", ""
+    check(rc == 1, "no Gateway there: an error, not a hang")
+
+
 def main():
     shutil.rmtree(W, ignore_errors=True)
     os.makedirs(W)
@@ -162,6 +192,7 @@ def main():
         log = open(os.path.join(W, "EUPDATE.LOG"), errors="replace").read()
         check("good-token" not in log, "the token is not in the log")
         first_fails(os.path.join(W, "ca.pem"))
+        through_gateway()
     finally:
         plain.kill()
         tls.kill()

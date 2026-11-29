@@ -18,6 +18,8 @@
 
 char http_user_agent[48] = "EUpdate";
 void (*http_progress)(long got, long total);
+char http_gate[64];
+unsigned short http_gate_port = 8680;
 
 #define MAXHOST   64
 #define MAXPATH   4096		/* GitHub's signed download addresses are 900 and more */
@@ -134,9 +136,14 @@ void http_close_all(void)
 static int take(const URLP *p, int *reused, char *err, int errlen)
 {
 	int i, k = 0;
+	/* through the Gateway: every connection is to it, plain (its update
+	   service makes the HTTPS one); else to the server itself */
+	const char *host = http_gate[0] ? http_gate : p->host;
+	unsigned short port = http_gate[0] ? http_gate_port : p->port;
+	int tls = http_gate[0] ? 0 : p->tls;
 	*reused = 0;
 	for (i = 0; i < KEEP; i++)
-		if (kept[i].c && kept[i].port == p->port && kept[i].tls == p->tls && !strcmp(kept[i].host, p->host)) {
+		if (kept[i].c && kept[i].port == port && kept[i].tls == tls && !strcmp(kept[i].host, host)) {
 			/* anything waiting on a quiet line is its end */
 			if (conn_pending(kept[i].c)) {
 				drop(i);
@@ -158,12 +165,15 @@ static int take(const URLP *p, int *reused, char *err, int errlen)
 		}
 	if (kept[k].c)
 		drop(k);
-	kept[k].c = conn_open("HTTP", p->host, p->port, 0, p->tls ? SEC_TLS : SEC_PLAIN, err, errlen);
-	if (!kept[k].c)
+	kept[k].c = conn_open("HTTP", host, port, 0, tls ? SEC_TLS : SEC_PLAIN, err, errlen);
+	if (!kept[k].c) {
+		if (http_gate[0])	/* (7.3's words) */
+			snprintf(err, errlen, "The Gateway doesn't answer: is it on? (%s:%u)", host, port);
 		return -1;
-	str_copy(kept[k].host, p->host, sizeof(kept[k].host));
-	kept[k].port = p->port;
-	kept[k].tls = p->tls;
+	}
+	str_copy(kept[k].host, host, sizeof(kept[k].host));
+	kept[k].port = port;
+	kept[k].tls = tls;
 	kept[k].used = pf_ms();
 	return k;
 }
@@ -409,6 +419,14 @@ static int exchange(int k, const URLP *p, int flags, const char *auth, SBUF *bod
 	   it short: GitHub sends a file's download to a signed address of 900
 	   characters and more, and its server answered half of one with 400 */
 	sb_adds(&req, "GET ");
+	if (http_gate[0]) {	/* to the Gateway in proxy form: the whole address */
+		char hp[MAXHOST + 16];
+		if ((p->tls && p->port != 443) || (!p->tls && p->port != 80))
+			snprintf(hp, sizeof(hp), "%s://%s:%u", p->tls ? "https" : "http", p->host, p->port);
+		else
+			snprintf(hp, sizeof(hp), "%s://%s", p->tls ? "https" : "http", p->host);
+		sb_adds(&req, hp);
+	}
 	sb_adds(&req, p->path);
 	sb_adds(&req, " HTTP/1.1");
 	conn_log("HTTP", " >> ", req.s, req.len > 200 ? 200 : req.len);

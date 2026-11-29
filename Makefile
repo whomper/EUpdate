@@ -35,13 +35,13 @@ CROSS   ?= m68k-linux-gnu-
 CC      := $(CROSS)gcc
 GCCINC  := $(shell $(CC) -print-file-name=include 2>/dev/null)
 INC     := -Isrc -Icommon/src -Iatari -Icommon/atari -Iui -Icommon/ui -Icommon/third_party/bearssl/inc
-CFLAGS  := -m68030 -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -fno-pic -fno-pie \
+CFLAGS  := -m68000 -O2 -fomit-frame-pointer -fno-store-merging -fdisable-tree-bswap -ffreestanding -fno-builtin -fno-pic -fno-pie \
            -fno-tree-loop-distribute-patterns -fno-asynchronous-unwind-tables \
            -ffunction-sections -fdata-sections -Wall -Wno-pointer-sign \
            -DEU_TOS -nostdinc -isystem $(GCCINC) -Icommon/atari/include $(INC)
 # EUpdate's own files: no warning passes
 OWNWARN := -Wextra -Wno-unused-parameter -Werror
-LDFLAGS := -m68030 -nostdlib -static -no-pie -Wl,--emit-relocs -Wl,-T,common/atari/link.ld \
+LDFLAGS := -m68000 -nostdlib -static -no-pie -Wl,--emit-relocs -Wl,-T,common/atari/link.ld \
            -Wl,--gc-sections -Wl,--build-id=none -Wl,-z,noexecstack -Wl,--no-warn-rwx-segments
 
 # BearSSL 0.6, for the tests on this computer: on the Atari the TLS is
@@ -59,15 +59,6 @@ UI      := main win draw lists dialogs font about theme \
            panebar notify aboutline cpucheck hebkey text arrowed tooltip
 
 OBJDIR  := build
-# the objects where GCC's -m68030 divides by a constant with a 64-bit
-# mulu.l, which a 68060 and the FireBee's ColdFire lack (17 Nov 2026: 2.08
-# stopped at its first log line on the FireBee stand-in, exception 61,
-# before it could load TLSFB.OVL): tuned for the 68020-60, still 68030
-# code without it. Only these, so the rest keeps -m68030's code (the
-# whole program tuned cost the window's redraw a tick); tools/no64.py
-# fails the link where one is left, naming its function
-TUNE64  := text unzip conn ctime libc win fontsel panebar aboutline
-$(addprefix $(OBJDIR)/,$(addsuffix .o,$(TUNE64))): CFLAGS += -mtune=68020-60
 # the link order (the guidelines' Speed, 13 Nov 2026): the main flows'
 # hot loops first, after the start's assembly, so they sit together in
 # memory (link.ld keeps input order): unzip's CRC and inflate's piece loop
@@ -131,7 +122,7 @@ ifdef PROF
 $(OBJDIR)/eupdate.elf: $(OBJS) $(OBJDIR)/version.o common/atari/link.ld build/eupdate.elf \
 		common/tools/profpad.py common/atari/codepad.S
 	python3 common/tools/profpad.py --ship build/eupdate.elf --out $@ \
-	    --cpu=-m68030 --dir $(OBJDIR)/pads \
+	    --cpu=-m68000 --dir $(OBJDIR)/pads \
 	    $(foreach o,gem tos,--exclude build/$(o).o --exclude $(OBJDIR)/$(o).o) \
 	    -- $(CC) $(LDFLAGS) $(PADLD) $(OBJS) $(OBJDIR)/version.o -lgcc
 else
@@ -152,10 +143,10 @@ $(OBJDIR)/%.o: atari/%.c $(HDRS) | $(OBJDIR)
 	$(CC) $(CFLAGS) $(OWNWARN) -c -o $@ $<
 $(OBJDIR)/%.o: ui/%.c $(HDRS) | $(OBJDIR)
 	$(CC) $(CFLAGS) $(OWNWARN) -c -o $@ $<
-# the first code, built for the 68000: on an ST it says EUpdate needs a
-# Falcon or TT, before anything of the 68030's runs (common's cpucheck.c)
+# the first code (common's cpucheck.c): EUpdate is 68000 code for every
+# Atari (the guidelines 7.4), so it only stops a FireBee's wrong program
 $(OBJDIR)/cpucheck.o: common/atari/cpucheck.c | $(OBJDIR)
-	$(CC) $(subst -m68030,-m68000,$(CFLAGS)) -c -o $@ $<
+	$(CC) $(CFLAGS) -c -o $@ $<
 $(OBJDIR)/%.o: common/src/%.c $(HDRS) | $(OBJDIR)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(OBJDIR)/%.o: common/atari/%.c $(HDRS) | $(OBJDIR)
@@ -168,18 +159,18 @@ $(OBJDIR)/%.o: common/ui/%.c $(HDRS) | $(OBJDIR)
 # in 4 MB needs what the old 48 KB took, and the program stays smaller
 # than 1.13, which passed there.
 $(OBJDIR)/crt0.o: common/atari/crt0.S Makefile | $(OBJDIR)
-	$(CC) -m68030 -DSTACK_SIZE=20480 -c -o $@ $<
+	$(CC) -m68000 -DSTACK_SIZE=20480 -c -o $@ $<
 $(OBJDIR)/sting_s.o: common/atari/sting.S | $(OBJDIR)
-	$(CC) -m68030 -c -o $@ $<
+	$(CC) -m68000 -c -o $@ $<
 $(OBJDIR)/crash_s.o: common/atari/crash.S | $(OBJDIR)
-	$(CC) -m68030 -c -o $@ $<
+	$(CC) -m68000 -c -o $@ $<
 $(OBJDIR)/nf.o: common/atari/nf.S | $(OBJDIR)
-	$(CC) -m68030 -c -o $@ $<
+	$(CC) -m68000 -c -o $@ $<
 # the unzip's hot loop in assembly (common's inflate_piece, INFLATE_ASM):
 # programs unpack some 1.8 times as fast on a stock Falcon (1 Nov
 # 2026: saving the family took too long); the host's tests keep the C
 $(OBJDIR)/inflate_fast.o: common/atari/inflate_fast.S | $(OBJDIR)
-	$(CC) -m68030 -c -o $@ $<
+	$(CC) -m68000 -c -o $@ $<
 $(OBJDIR)/inflate.o: common/src/inflate.c $(HDRS) | $(OBJDIR)
 	$(CC) $(CFLAGS) -DINFLATE_ASM -c -o $@ $<
 

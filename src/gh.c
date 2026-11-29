@@ -85,6 +85,10 @@ static int ask(const char *path, int flags, SBUF *body, long max, char *err, int
 		str_copy(err, gh_token[0] ? "GitHub's limit for this hour is reached: try again later" :
 			 "GitHub's limit is reached (60 an hour, 10 searches a minute): try again later, "
 			 "or give EUpdate a token in Settings", errlen);
+	} else if (http_gate[0] && body->s && !strncmp(body->s, "updategate: ", 12)) {
+		/* the Gateway's own answer, not GitHub's: its line, as it says it */
+		long n = (long)strcspn(body->s + 12, "\r\n");
+		snprintf(err, errlen, "The Gateway: %.*s", (int)(n < 100 ? n : 100), body->s + 12);
 	} else {
 		char m[100];
 		message_of(body, m, sizeof(m));

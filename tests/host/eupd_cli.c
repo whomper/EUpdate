@@ -5,7 +5,7 @@
  * what tests/integration.py drives against tests/server.py, and a way to
  * try GitHub itself.
  *
- *   eupd-cli [-b BASE] [-c CACERT] [-t TOKEN] [-l LOG] COMMAND ...
+ *   eupd-cli [-b BASE] [-c CACERT] [-t TOKEN] [-l LOG] [-g GATEWAY:PORT] COMMAND ...
  *     repos TEXT            find repositories by name
  *     owners TEXT           find owners
  *     owner LOGIN           an owner's repositories
@@ -37,7 +37,7 @@ int main(int argc, char **argv)
 	long total;
 	pf_init();
 	str_copy(conn_cacert, "common/certs/CACERT.PEM", sizeof(conn_cacert));
-	while ((c = getopt(argc, argv, "b:c:t:l:")) != -1) {
+	while ((c = getopt(argc, argv, "b:c:t:l:g:")) != -1) {
 		if (c == 'b')
 			str_copy(gh_base, optarg, sizeof(gh_base));
 		else if (c == 'c')
@@ -46,6 +46,14 @@ int main(int argc, char **argv)
 			str_copy(gh_token, optarg, sizeof(gh_token));
 		else if (c == 'l')
 			str_copy(conn_logfile, optarg, sizeof(conn_logfile));
+		else if (c == 'g') {	/* through the Gateway's update service */
+			char *colon = strrchr(optarg, ':');
+			if (colon) {
+				*colon = 0;
+				http_gate_port = (unsigned short)atoi(colon + 1);
+			}
+			str_copy(http_gate, optarg, sizeof(http_gate));
+		}
 		else
 			return 2;
 	}
