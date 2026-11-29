@@ -336,6 +336,10 @@ static void log_machine(void)
 {
 	char m[200];
 	long st = (long)Mxalloc(-1L, 0), tt = (long)Mxalloc(-1L, 1);
+	if (st == -32) {	/* TOS 1: no Mxalloc, an ST's memory all ST RAM (common's aboutline.c) */
+		st = (long)Malloc(-1L);
+		tt = 0;
+	}
 	if (!opt.log)
 		return;
 	if (!tos_ver)
@@ -1144,6 +1148,10 @@ int app_main(void)
 		   alert says how much was free, for a report */
 		short aes_h = vdi_h, tries;
 		long st = (long)Mxalloc(-1L, 0), tt = (long)Mxalloc(-1L, 1);
+		if (st == -32) {	/* TOS 1: no Mxalloc, an ST's memory all ST RAM (common's aboutline.c) */
+			st = (long)Malloc(-1L);
+			tt = 0;
+		}
 		for (tries = 0; tries < 2; tries++) {
 			vdi_h = v_opnvwk_(aes_h, work_out);
 			if (vdi_h > 0)
