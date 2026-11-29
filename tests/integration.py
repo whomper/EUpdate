@@ -18,7 +18,7 @@ H = os.path.dirname(os.path.abspath(__file__))
 CLI = os.path.abspath(sys.argv[1])
 W = os.path.join(H, "..", "build", "itest")
 fails = 0
-GATE = []                   # ["-g", "127.0.0.1:18760"]: through updategate
+GATE = []                   # ["-g", "127.0.0.1:18764"]: through updategate
 
 
 def check(cond, what):
@@ -147,14 +147,14 @@ def through_gateway():
     makes the TLS connection and checks the certificate; the same run, and
     the token still not past a redirect"""
     global GATE
-    gw = subprocess.Popen([sys.executable, os.path.join(H, "..", "gate", "updategate.py"), "--port", "18760",
+    gw = subprocess.Popen([sys.executable, os.path.join(H, "..", "gate", "updategate.py"), "--port", "18764",
                            "--bind", "127.0.0.1", "--host", "localhost", "--allow-local",
                            "--cafile", os.path.join(W, "ca.pem"), "-v"],
                           stderr=subprocess.PIPE, text=True,
                           env=dict(os.environ, PYTHONPATH=os.path.join(H, "..", "gateway")))
     try:
         gw.stderr.readline()                     # "updategate 1.0 listening..."
-        GATE = ["-g", "127.0.0.1:18760"]
+        GATE = ["-g", "127.0.0.1:18764"]
         os.remove(os.path.join(W, "auth.log")) if os.path.exists(os.path.join(W, "auth.log")) else None
         # the Atari's CACERT.PEM isn't needed: the Gateway checks (a wrong one given)
         run("https://localhost:18732", os.path.join(W, "other.pem"))
@@ -165,7 +165,7 @@ def through_gateway():
         gw.kill()
     rc, out, err = cli("https://localhost:18732", os.path.join(W, "ca.pem"), "latest", "whomper/EUpdate",
                        token="good-token")
-    rc, out, err = subprocess.run([CLI, "-g", "127.0.0.1:18760", "-b", "https://localhost:18732", "latest",
+    rc, out, err = subprocess.run([CLI, "-g", "127.0.0.1:18764", "-b", "https://localhost:18732", "latest",
                                    "whomper/EUpdate"], capture_output=True, text=True).returncode, "", ""
     check(rc == 1, "no Gateway there: an error, not a hang")
 
