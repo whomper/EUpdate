@@ -273,6 +273,20 @@ void frame(GRECT *r, short color)
 	p[1] = p[3] = p[9] = r->y;
 	p[2] = p[4] = r->x + r->w - 1;
 	p[5] = p[7] = r->y + r->h - 1;
+	if ((color == 0 || color == 1) && scr_cpu_wins()) {
+		/* its four sides by the CPU (a 68000: the VDI's lines cost an 8 MHz
+		   ST some 2 ms a frame) */
+		short q[4];
+		q[0] = p[0]; q[1] = p[1]; q[2] = p[2]; q[3] = p[1];
+		scr_fill(vdi_h, q, color);
+		q[1] = q[3] = p[5];
+		scr_fill(vdi_h, q, color);
+		q[1] = p[1]; q[2] = p[0];
+		scr_fill(vdi_h, q, color);
+		q[0] = q[2] = p[2];
+		scr_fill(vdi_h, q, color);
+		return;
+	}
 	vswr_mode(vdi_h, 1);
 	vsl_color(vdi_h, color);
 	v_pline(vdi_h, 5, p);

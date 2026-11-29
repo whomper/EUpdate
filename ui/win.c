@@ -13,6 +13,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "ui.h"
+#include "text.h"
 #include "arrowed.h"
 #include "colours.h"
 #include "util.h"
@@ -135,7 +136,7 @@ static void draw_button(int i)
 	if ((i == B_STOP || (i == B_UPDATE && found_new_count())) && on && colour)
 		text_pen_at(pen[i == B_STOP ? P_ERR : P_NEW], tx, r.y + 1, l, n, n, TX_LTR);
 	else
-		text_at(tx, r.y + 1, l, n, n, TX_LTR);
+		text_at(tx, r.y + 1, l, n, n, TX_LTR | TX_ON_WHITE);	/* on the white just filled */
 	if (!on) {
 		/* disabled as the AES draws a DISABLED object (W2, as EFTP's AES
 		   buttons): every other pixel of frame and label taken back to
@@ -145,6 +146,8 @@ static void draw_button(int i)
 		p[1] = r.y;
 		p[2] = r.x + r.w - 1;
 		p[3] = r.y + r.h - 1;
+		if (scr_cpu_wins() && scr_grey_off(p))
+			return;		/* by the CPU, as TOS 1.04's AES greys it (a 68000) */
 		vswr_mode(vdi_h, 2);
 		vsf_interior(vdi_h, 2);
 		vsf_style(vdi_h, 4);
@@ -198,8 +201,13 @@ static void draw_toolbar(GRECT *clip)
 		return;
 	tool_drawn = tool_state();
 	fill(&r, 0);
-	for (i = 0; i < NBUT; i++)
-		draw_button(i);
+	/* only the buttons the rectangle touches: a rectangle that grazes the
+	   toolbar drew all four again (55 ms of an 8 MHz ST each pass) */
+	for (i = 0; i < NBUT; i++) {
+		GRECT b = but[i];
+		if (intersect(clip, &b))
+			draw_button(i);
+	}
 	/* how many have a newer release: orange, the one thing that matters;
 	   the colour says it, not bold (decided 22 Oct 2026). Without colours
 	   it is in plain letters, the rest light */
@@ -211,7 +219,7 @@ static void draw_toolbar(GRECT *clip)
 	if (k && colour)
 		text_pen_at(pen[P_NEW], r_note.x, r_note.y, t, n, cols, TX_LTR);
 	else
-		text_at(r_note.x, r_note.y, t, n, cols, TX_LTR | (k ? 0 : TX_LIGHT));
+		text_at(r_note.x, r_note.y, t, n, cols, TX_LTR | TX_ON_WHITE | (k ? 0 : TX_LIGHT));
 	/* the Hebrew keyboard, when on: its badge at the row's right end
 	   (in the window's font, as the row; nothing while it is off) */
 	hebrew_badge_right(vdi_h, r_tool.x, r_tool.y, r_tool.w, (short)(r_tool.h - 1), 1);
@@ -482,14 +490,43 @@ static void hold(void)
 	if (held++)
 		return;
 	wind_update(BEG_UPDATE);
-	graf_mouse(M_OFF, 0);
+	/* the mouse hidden by the VDI itself: graf_mouse's way through the
+	   AES cost TOS 1.04 some 5 ms each way on an 8 MHz ST, twice a row
+	   selected (the guidelines' Speed) */
+	v_hide_c(vdi_h);
+}
+
+/* the window's rectangle list, kept while the screen is held: nothing
+   can change it under wind_update, and each wind_get cost TOS 1.04 some
+   2.5 ms on an 8 MHz ST, two or three passes a row selected */
+#define MAXRECT 16
+static GRECT rl[MAXRECT];
+static short nrl = -1;		/* -1: not fetched since the screen was held */
+
+static short rect_list(void)
+{
+	GRECT r;
+	if (nrl >= 0)
+		return nrl;
+	nrl = 0;
+	wind_get(main_h, WF_FIRSTXYWH, &r.x, &r.y, &r.w, &r.h);
+	while (r.w > 0 && r.h > 0) {
+		if (nrl == MAXRECT) {	/* more than it keeps: walked by wind_get each time */
+			nrl = -1;
+			return -1;
+		}
+		rl[nrl++] = r;
+		wind_get(main_h, WF_NEXTXYWH, &r.x, &r.y, &r.w, &r.h);
+	}
+	return nrl;
 }
 
 static void let_go(void)
 {
 	if (--held)
 		return;
-	graf_mouse(M_ON, 0);
+	nrl = -1;			/* the screen let go: the list may change now */
+	v_show_c(vdi_h, 1);
 	wind_update(END_UPDATE);
 }
 
@@ -547,15 +584,30 @@ static void redraw_now(GRECT *area)
 	if (!intersect(&mwork, &a))
 		return;
 	hold();
-	wind_get(main_h, WF_FIRSTXYWH, &r.x, &r.y, &r.w, &r.h);
-	while (r.w > 0 && r.h > 0) {
-		GRECT c = r;
-		if (intersect(&a, &c)) {
-			vis = r;
-			clip_on(&vis);
-			draw_main(&c);
+	{
+		short i, n = rect_list();
+		for (i = 0; i < n; i++) {
+			GRECT c;
+			r = rl[i];
+			c = r;
+			if (intersect(&a, &c)) {
+				vis = r;
+				clip_on(&vis);
+				draw_main(&c);
+			}
 		}
-		wind_get(main_h, WF_NEXTXYWH, &r.x, &r.y, &r.w, &r.h);
+		if (n < 0) {
+			wind_get(main_h, WF_FIRSTXYWH, &r.x, &r.y, &r.w, &r.h);
+			while (r.w > 0 && r.h > 0) {
+				GRECT c = r;
+				if (intersect(&a, &c)) {
+					vis = r;
+					clip_on(&vis);
+					draw_main(&c);
+				}
+				wind_get(main_h, WF_NEXTXYWH, &r.x, &r.y, &r.w, &r.h);
+			}
+		}
 	}
 	let_go();
 }
@@ -770,9 +822,16 @@ static int scroll_moved(WIN *w, long old)
 	if (d <= -(long)(a.h / ch) || d >= (long)(a.h / ch))
 		return 0;
 	dy = (short)d * ch;
-	wind_get(main_h, WF_FIRSTXYWH, &r.x, &r.y, &r.w, &r.h);
-	if (r.x > a.x || r.y > a.y || r.x + r.w < a.x + a.w || r.y + r.h < a.y + a.h)
+	hold();				/* the rectangle list kept for the passes after */
+	if (rect_list() < 1) {
+		let_go();
 		return 0;
+	}
+	r = rl[0];
+	if (r.x > a.x || r.y > a.y || r.x + r.w < a.x + a.w || r.y + r.h < a.y + a.h) {
+		let_go();
+		return 0;
+	}
 	if (owed.w > 0) {			/* nothing owed is moved unmade */
 		GRECT o = owed;
 		owed.w = 0;
@@ -794,7 +853,10 @@ static int scroll_moved(WIN *w, long old)
 	}
 	hold();
 	clip_on(&a);	/* TOS's VDI and NVDI clip the copy to the last clip set */
-	vro_cpyfm(vdi_h, 3, pxy, &scr, &scr);
+	if (scr_cpu_wins())
+		scr_rows(vdi_h, pxy);	/* the rows moved by the CPU: some twice TOS's copy on an ST */
+	else
+		vro_cpyfm(vdi_h, 3, pxy, &scr, &scr);
 	let_go();
 	/* what came in: at the bottom with the row cut short there before,
 	   or at the top */
@@ -808,6 +870,7 @@ static int scroll_moved(WIN *w, long old)
 		a.h = -dy;
 	}
 	main_redraw(&a);
+	let_go();
 	return 1;
 }
 

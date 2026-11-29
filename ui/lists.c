@@ -93,7 +93,14 @@ static void column_titles(WIN *w, const char *const *t, const short *x, short n)
 	   glyph at a time), this a few */
 	for (i = 0; i < n; i++) {
 		short tx = w->work.x + x[i] * cw, k = (short)strlen(t[i]);
-		text_pen_at(colour ? pen[P_DIM] : 1, tx, y, t[i], k, k, TX_LTR);
+		if (!colour) {
+			/* black on the white just filled: draw.c's plain text and its
+			   bold (text_fx), straight into TOS's screen on an ST (the two
+			   VDI runs took an 8 MHz ST 45 ms for Find's four titles) */
+			text_at(tx, y, t[i], k, k, TX_LTR | TX_ON_WHITE | TX_BOLD);
+			continue;
+		}
+		text_pen_at(pen[P_DIM], tx, y, t[i], k, k, TX_LTR);
 		if (!(cw & 7))
 			tx = (tx + 3) & ~7;	/* where text_pen_at put it */
 		text_n(vdi_h, tx + 1, y, t[i], k);
@@ -112,6 +119,55 @@ static void cell(short x, short y, const char *s, short width, short p, short se
 		text_at(x, y, s, (long)strlen(s), width, flags | (sel ? TX_INVERSE : 0));
 	else
 		text_pen_at(pen[p], x, y, s, (long)strlen(s), width, flags);
+}
+
+/* a selected row in black and white on a 68000: drawn plain on white
+   (text_plain, straight into TOS's screen), then inverted by the CPU
+   (common's scr_xor), the same pixels as white text on the black bar by
+   the VDI's transparent text, which cost an 8 MHz ST some 30 ms a row */
+static int bar_by_xor(short sel)
+{
+	return sel && !colour && scr_cpu_wins();
+}
+
+static void row_xor(const GRECT *r)
+{
+	short p[4];
+	p[0] = r->x;
+	p[1] = r->y;
+	p[2] = r->x + r->w - 1;
+	p[3] = r->y + r->h - 1;
+	scr_xor(vdi_h, p);
+}
+
+/* a row of plain cells in black and white on a 68000, as one line of
+   text: each cell's words at its column, spaces between, drawn with one
+   text_plain in place of five text_at calls (an 8 MHz ST some 8 ms a row
+   that way, this some 4). 0 when
+   it can't be (colour, a font not on a byte, a letter past ASCII: Hebrew
+   and the rest go through text_at's bidi and font maps) */
+#define ROWMAX 160
+static char row_line[ROWMAX + 1];
+static short row_len;
+
+static int row_begin(short cols)
+{
+	if (colour || !scr_cpu_wins() || (cw & 7) || cols <= 0)
+		return 0;
+	row_len = cols > ROWMAX ? ROWMAX : cols;
+	memset(row_line, ' ', row_len);
+	return 1;
+}
+
+static int row_cell(short col, const char *s, short width)
+{
+	short i;
+	for (i = 0; s[i] && i < width && col + i < row_len; i++) {
+		if ((unsigned char)s[i] >= 0x80 || (unsigned char)s[i] < 0x20)
+			return 0;
+		row_line[col + i] = s[i];
+	}
+	return 1;
 }
 
 /* a row cut off by the pane's bottom with fewer than 3 pixels showing
@@ -150,7 +206,7 @@ static void repos_draw(WIN *w, GRECT *clip)
 	for (; row < end; row++) {
 		GRECT r;
 		REPO *p;
-		short y = w->work.y + w->head_h + (short)((row - w->top) * ch), sp, sel;
+		short y = w->work.y + w->head_h + (short)((row - w->top) * ch), sp, sel, xr;
 		const char *st;
 		r.x = w->work.x;
 		r.y = y;
@@ -162,16 +218,35 @@ static void repos_draw(WIN *w, GRECT *clip)
 		}
 		p = repos[row];
 		sel = p->sel;
+		xr = bar_by_xor(sel);
+		if (xr)
+			sel = 0;
 		fill(&r, sel ? (colour ? pen[P_SEL] : 1) : 0);
-		if (sliver(w, y))
+		if (sliver(w, y)) {
+			if (xr)
+				row_xor(&r);
 			continue;
+		}
 		st = state_of(p, &sp);
+		if (row_begin(cols - 1) && row_cell(x[0], p->full, cn) &&
+		    row_cell(x[1], p->have[0] ? p->have : "-", C_HAVE - 1) &&
+		    row_cell(x[2], p->latest[0] ? p->latest : "-", C_LATEST - 1) &&
+		    row_cell(x[3], st, C_STATE - 1) &&
+		    (cols - x[4] < 12 || row_cell(x[4], p->folder, cols - x[4] - 1)) && !sel) {
+			vswr_mode(vdi_h, 1);
+			text_plain(vdi_h, r.x, y, row_line, row_len);
+			if (xr)
+				row_xor(&r);
+			continue;
+		}
 		cell(r.x + x[0] * cw, y, p->full, cn, P_TEXT, sel, TX_LTR);
 		cell(r.x + x[1] * cw, y, p->have[0] ? p->have : "-", C_HAVE - 1, P_TEXT, sel, TX_LTR);
 		cell(r.x + x[2] * cw, y, p->latest[0] ? p->latest : "-", C_LATEST - 1, P_TEXT, sel, TX_LTR);
 		cell(r.x + x[3] * cw, y, st, C_STATE - 1, sp, sel, TX_LTR);	/* its colour says it */
 		if (cols - x[4] >= 12)
 			cell(r.x + x[4] * cw, y, p->folder, cols - x[4] - 1, P_DIM, sel, TX_LTR);
+		if (xr)
+			row_xor(&r);
 	}
 }
 
@@ -573,19 +648,27 @@ static void found_draw(WIN *w, GRECT *clip)
 	rows_in(w, clip, &row, &end);
 	for (; row < end; row++) {
 		GRECT r;
-		short y = w->work.y + w->head_h + (short)((row - w->top) * ch), sel = row == f_sel;
+		short y = w->work.y + w->head_h + (short)((row - w->top) * ch), sel = row == f_sel, xr;
 		char t[16];
 		r.x = w->work.x;
 		r.y = y;
 		r.w = w->work.w;
 		r.h = ch;
+		xr = row < w->total && bar_by_xor(sel);
+		if (xr)
+			sel = 0;
 		fill(&r, row < w->total && sel ? (colour ? pen[P_SEL] : 1) : 0);
-		if (row >= w->total || sliver(w, y))
+		if (row >= w->total || sliver(w, y)) {
+			if (xr)
+				row_xor(&r);
 			continue;
+		}
 		if (showing_owners) {
 			const GHUSER *u = &f_owners[row];
 			cell(r.x + x[0] * cw, y, u->login, cn, P_TEXT, sel, TX_LTR);
 			cell(r.x + (x[0] + cn + 1) * cw, y, u->org ? "organisation" : "person", 14, P_DIM, sel, TX_LTR);
+			if (xr)
+				row_xor(&r);
 			continue;
 		}
 		{
@@ -599,6 +682,8 @@ static void found_draw(WIN *w, GRECT *clip)
 			cell(r.x + x[2] * cw, y, g->pushed, 10, P_DIM, sel, TX_LTR);
 			if (cols - x[3] > 4)
 				cell(r.x + x[3] * cw, y, g->desc, cols - x[3] - 1, P_TEXT, sel, 0);
+			if (xr)
+				row_xor(&r);
 		}
 	}
 }
