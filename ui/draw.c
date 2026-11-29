@@ -9,6 +9,7 @@
 #include "ui.h"
 #include "colours.h"
 #include "bidi.h"
+#include "text.h"
 
 short text_pen = 1;		/* the colour of text that isn't inverted */
 
@@ -19,7 +20,7 @@ void clip_on(GRECT *r)
 	pxy[1] = r->y;
 	pxy[2] = r->x + r->w - 1;
 	pxy[3] = r->y + r->h - 1;
-	vs_clip(vdi_h, 1, pxy);
+	text_clip(vdi_h, pxy);	/* common's text.c knows the clip: its fast way */
 }
 
 /* Bitmaps the VDI copies to the screen must be in ST RAM: a blitter
@@ -45,6 +46,7 @@ void clip_off(void)
 	pxy[2] = scr_w - 1;
 	pxy[3] = scr_h - 1;
 	vs_clip(vdi_h, 0, pxy);
+	text_noclip(vdi_h);
 }
 
 void fill(GRECT *r, short color)
@@ -56,6 +58,13 @@ void fill(GRECT *r, short color)
 	pxy[1] = r->y;
 	pxy[2] = r->x + r->w - 1;
 	pxy[3] = r->y + r->h - 1;
+	/* white and black on TOS's own screen by the CPU where it wins
+	   (common's scr_fill where scr_cpu_wins(), a 68000: EFTP's way, a pane
+	   of 15 rows 25 ms of an 8 MHz ST by the VDI); elsewhere vr_recfl */
+	if ((color == 0 || color == 1) && scr_cpu_wins()) {
+		scr_fill(vdi_h, pxy, color);
+		return;
+	}
 	vsf_interior(vdi_h, 1);
 	vsf_color(vdi_h, color);
 	vsf_perimeter(vdi_h, 0);
@@ -70,6 +79,10 @@ void hline(short x1, short x2, short y)
 	pxy[1] = y;
 	pxy[2] = x2;
 	pxy[3] = y;
+	if ((pen[P_LINE] == 0 || pen[P_LINE] == 1) && scr_cpu_wins()) {
+		scr_fill(vdi_h, pxy, pen[P_LINE]);	/* a row, by the CPU */
+		return;
+	}
 	vswr_mode(vdi_h, 1);
 	vsl_color(vdi_h, pen[P_LINE]);
 	v_pline(vdi_h, 2, pxy);
@@ -163,6 +176,7 @@ void text_at(short x, short y, const char *s, long n, short cols, short flags)
 	char vis[BIDI_MAX];
 	const char *out = s;
 	short i;
+	int plain;
 	if (cols <= 0)
 		return;
 	if (n > cols)
@@ -198,15 +212,44 @@ void text_at(short x, short y, const char *s, long n, short cols, short flags)
 		out = vis;
 		heb_font_map(vis, n, opt.hebfont);
 	}
-	vswr_mode(vdi_h, (flags & TX_ON_WHITE) && !(flags & TX_INVERSE) ? 1 : 2);
-	vst_color(vdi_h, (flags & TX_INVERSE) ? 0 : text_pen);
-	vst_effects(vdi_h, (flags & TX_BOLD) ? 1 : (flags & TX_LIGHT) ? 2 : 0);
-	for (i = 0; i < n; i += 120) {
-		short k = n - i > 120 ? 120 : (short)(n - i);
-		v_gtext_n(vdi_h, x + i * cw, y, out + i, k);
+	/* EFTP's way (the guidelines' Speed): no VDI effects, whose bold and
+	   light cost an 8 MHz ST several times plain text. Light: the dim pen
+	   in colour; in black and white the text, then every other dot taken
+	   away with a fill, as the effect does. Bold: the run struck again a
+	   pixel to the right (text_fx where it can). Plain black on white goes
+	   straight into TOS's screen (common's text_plain), the rest by the VDI
+	   without its slow clipped way (text_n) */
+	plain = (flags & TX_ON_WHITE) && text_pen == 1 && !(flags & TX_INVERSE) && !((flags & TX_LIGHT) && colour);
+	vswr_mode(vdi_h, plain ? 1 : 2);
+	vst_color(vdi_h, (flags & TX_INVERSE) ? 0 : (flags & TX_LIGHT) && colour ? pen[P_DIM] : text_pen);
+	if (plain)
+		text_plain(vdi_h, x, y, out, n);
+	else
+		for (i = 0; i < n; i += 120) {
+			short k = n - i > 120 ? 120 : (short)(n - i);
+			text_n(vdi_h, x + i * cw, y, out + i, k);
+		}
+	if (flags & TX_BOLD) {
+		if (plain && text_fx_fast(1, 1))
+			text_fx(vdi_h, x, y, out, n, 1, 1);
+		else
+			text_bold_strike(vdi_h, x, y, out, n);
+		vswr_mode(vdi_h, 2);
 	}
-	if (flags & (TX_BOLD | TX_LIGHT))
-		vst_effects(vdi_h, 0);
+	if ((flags & TX_LIGHT) && !colour) {
+		short p[4];
+		p[0] = x;
+		p[1] = y;
+		p[2] = x + (short)n * cw - 1;
+		p[3] = y + ch - 1;
+		vswr_mode(vdi_h, 2);
+		vsf_interior(vdi_h, 2);		/* a pattern: every other dot */
+		vsf_style(vdi_h, 4);
+		vsf_color(vdi_h, (flags & TX_INVERSE) ? 1 : 0);
+		vsf_perimeter(vdi_h, 0);
+		v_bar(vdi_h, p);
+		vsf_interior(vdi_h, 1);
+	}
 }
 
 /* ---------------- lines and frames ---------------- */

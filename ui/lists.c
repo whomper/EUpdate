@@ -17,6 +17,7 @@
 #include "colours.h"
 #include "util.h"
 #include "clip.h"
+#include "text.h"
 
 /* ---------------- the repositories followed ---------------- */
 
@@ -95,7 +96,7 @@ static void column_titles(WIN *w, const char *const *t, const short *x, short n)
 		text_pen_at(colour ? pen[P_DIM] : 1, tx, y, t[i], k, k, TX_LTR);
 		if (!(cw & 7))
 			tx = (tx + 3) & ~7;	/* where text_pen_at put it */
-		v_gtext_n(vdi_h, tx + 1, y, t[i], k);
+		text_n(vdi_h, tx + 1, y, t[i], k);
 	}
 	line_col(w->work.x, y + w->head_h - 1, w->work.x + w->work.w - 1, y + w->head_h - 1, pen[P_LINE]);
 }

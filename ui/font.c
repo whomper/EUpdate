@@ -23,6 +23,7 @@
 #include "ui.h"
 #include "../src/plat.h"
 #include "fontsel.h"
+#include "text.h"
 
 static short gdos_fonts = -1;	/* loaded on vdi_h: vst_load_fonts' count */
 
@@ -104,6 +105,7 @@ static int set_font(short id, short pt)
 	cw = w;
 	ch = h;
 	vst_alignment(vdi_h, 0, 5);
+	text_font(vdi_h, id, w, h);	/* common's text.c: the font its fast way is for */
 	cur_id = id;
 	cur_pt = pt;
 	probe_hebrew(id);

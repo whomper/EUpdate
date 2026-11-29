@@ -59,6 +59,13 @@ TRACK = (628, 400)
 DESK = (40, 9)
 ABOUT = (60, 27)
 REST = (300, 420)            # an empty part of the Find pane: no tip
+ST = spec.startswith("ST")   # an 8 MHz ST (through the Gateway, 29 Nov 2026)
+if ST and spec.endswith(":mono"):      # 640x400: the window's arrow and track lower down
+    ARROW_DOWN = (628, 372)
+    TRACK = (628, 300)
+    REST = (300, 330)
+# the guidelines' Speed: on an 8 MHz ST a dialog over half the screen (Settings) 300 ms
+BIG_DIALOG = 300 if ST else 150
 
 
 class Console:
@@ -173,7 +180,7 @@ def main():
         r.key(K["RETURN"])
         measure(con, "the window uncovered (the About box closed)", 300, need=True)
         r.key(0x33, ctrl=True)                 # ^,
-        measure(con, "Settings opened (^,)", 150, need=True)
+        measure(con, "Settings opened (^,)", BIG_DIALOG, need=True)
         r.shot("settings")
         r.key(K["UNDO"])
         measure(con, "Settings closed (Undo), the window uncovered", 300, need=True)
