@@ -12,6 +12,7 @@
 #include "text.h"
 
 short text_pen = 1;		/* the colour of text that isn't inverted */
+static int cpu_fast = -1;	/* a 68020 or better: text_at's VDI way */
 
 void clip_on(GRECT *r)
 {
@@ -219,6 +220,28 @@ void text_at(short x, short y, const char *s, long n, short cols, short flags)
 	   pixel to the right (text_fx where it can). Plain black on white goes
 	   straight into TOS's screen (common's text_plain), the rest by the VDI
 	   without its slow clipped way (text_n) */
+	/* a 68020 or better: 2.16's way, whose VDI is as fast as the CPU's
+	   (the ST's way below cost Falcon-4:256 with NVDI 5-35 ms a row),
+	   but bold struck again (text_bold_strike): NVDI's bold widens the
+	   letters out of their cells. By the _CPU cookie, as text.c's
+	   scr_cpu_wins(), which is true only after text_plain's first draw */
+	if (cpu_fast < 0)
+		cpu_fast = get_cookie(0x5F435055L) >= 20;	/* '_CPU' */
+	if (cpu_fast) {
+		vswr_mode(vdi_h, (flags & TX_ON_WHITE) && !(flags & TX_INVERSE) ? 1 : 2);
+		vst_color(vdi_h, (flags & TX_INVERSE) ? 0 : text_pen);
+		if (flags & TX_LIGHT)
+			vst_effects(vdi_h, 2);
+		for (i = 0; i < n; i += 120) {
+			short k = n - i > 120 ? 120 : (short)(n - i);
+			text_n(vdi_h, x + i * cw, y, out + i, k);
+		}
+		if (flags & TX_LIGHT)
+			vst_effects(vdi_h, 0);
+		if (flags & TX_BOLD)
+			text_bold_strike(vdi_h, x, y, out, n);
+		return;
+	}
 	plain = (flags & TX_ON_WHITE) && text_pen == 1 && !(flags & TX_INVERSE) && !((flags & TX_LIGHT) && colour);
 	vswr_mode(vdi_h, plain ? 1 : 2);
 	vst_color(vdi_h, (flags & TX_INVERSE) ? 0 : (flags & TX_LIGHT) && colour ? pen[P_DIM] : text_pen);
