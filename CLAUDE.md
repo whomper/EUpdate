@@ -73,9 +73,15 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
        memory or the start;
      - `Falcon:65536`, `TT:ttlow`, TT with NVDI: drawing, colours or the palette;
      - a 68060 (`xaaes_test.py ct60`) and ext2: 68030-specific code, the overlays, file names or
-       file access (`appdir_test.py`, `noovl_test.py` with them);
+       file access (`appdir_test.py`, `noovl_test.py` with them).
+     A sync of `common/` alone triggers no row beyond them (AERA-Atari 5a6a5ad). Each rig runs once
+     (decided 30 Nov 2026, AERA-Atari 2bbd3ef, TEST-MATRIX's "How deep each rig runs"): one boot a rig
+     a configuration, a second only to confirm a failure; long rigs (`family_test.py ST-1:mono`'s
+     1 MB run and its like) once, and only when their code changes; nothing run again for a commit
+     that changes only docs or rigs;
   3. the paired speed run against the last release (`make prof`, at the shipped layout by
-     common's `profpad.py`) on the reference configuration, `Falcon-4:16` and `ST:mono`: no row slower
+     common's `profpad.py`) on the reference configuration, `Falcon-4:16` and `ST:mono`, one
+     interleaved pair each (a second and third only for a row the first flags): no row slower
      beyond a tick on any; fix it first, and only the owner accepts one;
   4. the candidate commit and the results to the hub, who runs the family check (the real programs
      together) and answers go or the faults;
