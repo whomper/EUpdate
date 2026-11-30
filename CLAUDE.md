@@ -58,13 +58,22 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   **the regression gate** (decided 17 Nov 2026: the software has users, so every configuration is
   tested and no speed is lost; guidelines 1.2, AERA-Atari a22574e). Every code candidate, in order:
   1. this repo's checks;
-  2. the rigs on every row of `standards/TEST-MATRIX.md`'s gate table EUpdate runs on, on the reference TOS
-     images and NVDI (EmuTOS is no evidence for a release), each row named by `describe()`, a row
-     that can't run said with why. EUpdate's: the reference configuration (Falcon-4:256, TOS 4.04, NVDI); `Falcon-4:16` without NVDI;
-     `Falcon:65536`; TT; MiNT + XaAES (plain, ct60, ext2); a 68060; the FireBee stand-in; the
-     ST rows through the Gateway (`st_test.py`: ST:mono, ST:med, ST-1:mono, STE; ST:low's alert);
-     the network paths it has (Direct with TLS.OVL and tlsfb.ovl, and the Gateway's update service,
-     through STinG and MiNTnet); one boot with NatFeats off. No accessory;
+  2. the rigs on **the core six** of `standards/TEST-MATRIX.md` (decided 30 Nov 2026, AERA-Atari
+     cf6a516), on the reference TOS images and NVDI (EmuTOS is no evidence for a release), each named
+     by `describe()`, a row that can't run said with why. EUpdate's five (no accessory): the reference
+     configuration (Falcon-4:256, TOS 4.04, NVDI); `Falcon-4:16` without NVDI; `ST:mono` through the
+     Gateway (`st_test.py`); `TT:ttmed`; MiNT + XaAES, one variant (`xaaes_test.py`); one boot with
+     NatFeats off folded into one of them. The other rows only when the change touches what they test,
+     the report naming the trigger and the rows left out (where in doubt, the row runs):
+     - the FireBee stand-in (`family_test.py FireBee:16`, `firebee_test.py`): the ColdFire build;
+     - the network paths (Direct with TLS.OVL and tlsfb.ovl, the Gateway's update service, STinG and
+       MiNTnet: `family_test.py`, `resident_test.py`, `make itest`): network code, `gate/`,
+       `gateway/`, TLS.OVL;
+     - `ST:med`, `ST:low`'s alert, `STE`, `ST-1:mono` (and its family update): drawing on a 68000,
+       memory or the start;
+     - `Falcon:65536`, `TT:ttlow`, TT with NVDI: drawing, colours or the palette;
+     - a 68060 (`xaaes_test.py ct60`) and ext2: 68030-specific code, the overlays, file names or
+       file access (`appdir_test.py`, `noovl_test.py` with them);
   3. the paired speed run against the last release (`make prof`, at the shipped layout by
      common's `profpad.py`) on the reference configuration, `Falcon-4:16` and `ST:mono`: no row slower
      beyond a tick on any; fix it first, and only the owner accepts one;
