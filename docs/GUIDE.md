@@ -12,7 +12,7 @@ runs.
 ## What you need
 
 - Any Atari from an ST with 1 MB. It reaches GitHub one of two ways
-  (Options > Settings > Secure):
+  (Options > Settings > Gateway):
   - **Direct connection**, on a TT, a Falcon or any 68020 or better:
     EUpdate talks to GitHub over TLS itself (`TLS.OVL`); on a Falcon the
     DSP does the handshake's sums. This is how it starts on those.
@@ -20,8 +20,8 @@ runs.
     minutes over each handshake, so the Gateway (a Raspberry Pi on your
     home network, AERA-Gateway) makes the secure connection to GitHub
     and EUpdate talks to it in plain HTTP. Install its service on the Pi
-    with `sudo aera-gateway install update`, and give its address in
-    Settings > Secure (the port is 8680)
+    with `sudo aera-gateway install update --allow ATARI_IP` (the ST's
+    address), and give its address in Settings > Gateway (the port is 8680)
 - TOS, EmuTOS, MagiC or MiNT, and a screen 640 pixels wide: ST high or
   medium, a TT or Falcon mode (the Falcon's 640×480 shows more of each
   list); in ST low it says so and quits
@@ -335,7 +335,7 @@ window.
   while it is on.
   The dialogs and alerts take the AES's own look: 3D where it has one
   (TOS 4, MagiC, XaAES, EmuTOS in colour), flat elsewhere.
-- **Secure**: how EUpdate reaches GitHub. **Direct connection** (TLS on
+- **Gateway**: how EUpdate reaches GitHub. **Direct connection** (TLS on
   this Atari, a 68020 or better), the same as Options > Direct
   connection; or, with it off, **Through the Gateway**: its Address and
   Port (8680, the Gateway's `update` service). Ticking Direct connection
@@ -385,7 +385,7 @@ fixed-width GDOS font under NVDI or SpeedoGDOS.
   EUpdate's latest release next to `EUPDATE.PRG`.
 - **"EUpdate reaches GitHub through the Gateway on this Atari"**: an ST
   has no Direct connection; give the Gateway's address in Settings >
-  Secure.
+  Gateway.
 - **"The Gateway doesn't answer: is it on?"**: the Pi is off, its address
   or port is wrong, or its `update` service isn't installed
   (`aera-gateway status` on the Pi says).

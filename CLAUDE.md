@@ -43,15 +43,15 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   (`.github/workflows/withdraw.yml`) on the bad one: it puts "Withdrawn: use vX.Y" at the top of its notes.
 - **Fewer releases, each carrying more** (decided 26 Nov 2026; guidelines 1.2, AERA-Atari 9da7632): no
   release for every single fix or feature. Changes gather on `main` and go out together when a body of
-  work is complete, as one candidate through the gate and the hub's family check. Only a data-loss,
+  work is complete, as one candidate through the gate and the AERA Orchestrator's family check. Only a data-loss,
   security or crash/breakage fault that stops users working goes out on its own at once, with only that
   fix, its notes saying why. A reported fault is fixed with its rig case and rides the next release;
-  docs and rig changes need no release; the hub's shared fixes ride the next release unless the hub
+  docs and rig changes need no release; the AERA Orchestrator's shared fixes ride the next release unless the AERA Orchestrator
   names one as the exception. This replaces 23 Oct's "as soon as the work is done".
 - **Nothing known is left in a queue behind a release** (decided 26 Nov 2026; guidelines 1.2,
   AERA-Atari bf0b8d5, c8429a7): before a candidate goes to the gate, it takes every known fault and
-  pending item of EUpdate's that can be finished within a few days; the candidate's message to the hub
-  lists what was left out and why, and the hub checks that list before its go. A reported fault that
+  pending item of EUpdate's that can be finished within a few days; the candidate's message to the AERA Orchestrator
+  lists what was left out and why, and the AERA Orchestrator checks that list before its go. A reported fault that
   is waiting goes into the release being prepared, not the one after. In maintenance this decides
   what a release carries, not whether there is one.
 - **Releases go out without asking the owner** (decided 23 Oct 2026; guidelines 1.2), through
@@ -83,11 +83,11 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
      common's `profpad.py`) on the reference configuration, `Falcon-4:16` and `ST:mono`, one
      interleaved pair each (a second and third only for a row the first flags): no row slower
      beyond a tick on any; fix it first, and only the owner accepts one;
-  4. the candidate commit and the results to the hub, who runs the family check (the real programs
+  4. the candidate commit and the results to the AERA Orchestrator, who runs the family check (the real programs
      together) and answers go or the faults;
   5. only then the release.
 
-  A fault a user reports becomes a case in the rigs, in the release that carries its fix. Then give the owner the link in one line, with anything to do, and send the hub the link. Roll
+  A fault a user reports becomes a case in the rigs, in the release that carries its fix. Then give the owner the link in one line, with anything to do, and send the AERA Orchestrator the link. Roll
   back a bad release the same way. Decisions that are the owner's still go to the owner first.
 - **Who decides what** (decided 31 Oct 2026; the guidelines' "Who decides what"). The owner's part, put
   to the owner before the work as a decision with a short context:
@@ -97,7 +97,7 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   - phases: work stays inside the approved phase; at its end, one phase report (what it set out
     to do, what was done with the release links, what is left, the next phase as a proposal), and
     the next phase starts when the owner says so;
-  - priorities and conflicts between programs or sessions (through the hub, with its options and
+  - priorities and conflicts between programs or sessions (through the AERA Orchestrator, with its options and
     recommendation);
   - packages on the Pi and ports.
 
@@ -106,7 +106,7 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 - **No test uses another AERA program or accessory** (decided 8 Nov 2026; the guidelines 1.2): EUpdate's
   tests run it alone, with nothing of the family loaded beside it, started by it or fetched for it
   (no `getrelease.py`). What it does with the others' releases is tested against stand-ins this repo
-  makes; the real programs together are the hub's family checks.
+  makes; the real programs together are the AERA Orchestrator's family checks.
 - **Every new source file starts with the SPDX line and copyright** (see any `.c` file); a generator
   writes them into the files it makes.
 - **The name** reads "AERA | Erez Yaary" wherever it is given: copyright lines
@@ -136,18 +136,18 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
 - No new features and no speed rounds of its own.
 - **Every family rule holds for it as for the focus apps** (decided 17 Nov 2026: every app
   follows the family's rules and is told of them, whether that needs a release is reviewed, and
-  maintenance doesn't mean an app has faults). The hub
+  maintenance doesn't mean an app has faults). The AERA Orchestrator
   notifies EUpdate of each new or changed rule and each shared fix; EUpdate adopts it, with the
   shared code it needs (a sync of `common/` with `tools/sync-common.sh`), and its row in the
   guidelines' table is ticked. Its ✗, ~ and ? there are work for EUpdate.
-- Whether such a change needs a release is reviewed with the owner through the hub; since 26 Nov
+- Whether such a change needs a release is reviewed with the owner through the AERA Orchestrator; since 26 Nov
   2026 (guidelines 1.2) it rides the next release with the rest. A release of its own at once only
   for a security or data-loss fault, a crash or breakage that stops users working (something outside
   that stops it working counts: a certificate, GitHub's API), with only that fix; something EWeb,
-  EPDF or EPlay need from it is put to the owner through the hub. The release notes say why.
+  EPDF or EPlay need from it is put to the owner through the AERA Orchestrator. The release notes say why.
 - Work on `main` that isn't released stays unreleased until that review.
-- Nothing runs in the background of its own accord; the session waits for the owner or the hub.
-- Only the owner's explicit word ends this mode; the hub passes it on.
+- Nothing runs in the background of its own accord; the session waits for the owner or the AERA Orchestrator.
+- Only the owner's explicit word ends this mode; the AERA Orchestrator passes it on.
 - Lifted for one speed fix (19 Nov 2026, the About box at 210 ms against its 150 on
   `Falcon-4:256` with NVDI): the About box within its time on the reference configuration, with no
   other row slower beyond a tick; done in 2.11 (130 ms; the close 50 -> 120 accepted), and
@@ -156,7 +156,7 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   the choices made: a hint in the row's tip, since a tip is two lines of 60 (guidelines
   3.4), and **What's new...** (^L, Get info's button, the row's menu) showing the notes in the
   lower pane, Backspace back to Find's): `gh_whats_new`, `found_show_notes`. Done in 2.13
-  (the hub's go, 21 Nov 2026), and maintenance is back on.
+  (the AERA Orchestrator's go, 21 Nov 2026), and maintenance is back on.
 - Lifted for one item (22 Nov 2026: the AERA programs native on the FireBee, as two zips, one
   per platform, with the same file names, the FireBee's handling for AERA programs alone;
   guidelines 7.4, AERA-Atari 8c94c08). For a `whomper/` repository (`up_aera`),
@@ -168,7 +168,7 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   in the release's order). **2.15 is the bridge** (decided 22 Nov 2026): its standard zip carries EUPDFB.PRG and TLSFB.OVL
   once more, so a FireBee on 2.14's EUPDFB.PRG (which unpacks both zips) becomes 2.15; built on
   common 173309d0, whose ColdFire build loads TLSFB.OVL. 2.16, on common 50cf160 (its ColdFire build
-  loads tls.ovl, c184d49), drops them, with the tags feature in the same release (the hub, 22 Nov 2026).
+  loads tls.ovl, c184d49), drops them, with the tags feature in the same release (the AERA Orchestrator, 22 Nov 2026).
   Rig: `family_test.py WORK FireBee:16` (`make cftest`; plain HTTP, the stand-in runs no TLS) and
   on a Falcon; the stand-ins are zips only.
 - Lifted for one feature (22 Nov 2026: repositories with tags alone, such as slaapliedje/u6e,
@@ -182,7 +182,7 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   own, `update` on port 8680, GitHub's hosts alone, not EWeb's webgate). Done the guidelines' way
   (7.4: one program for every Atari, no NAMEST edition): EUPDATE.PRG is 68000 code; a Direct
   connection (TLS.OVL) on a 68020 or better, else through the Gateway (`http_gate`: every request
-  in proxy form); Settings' Secure page and Options > Direct connection (7.3, 7.4); FALCON=,
+  in proxy form); Settings' Gateway page (Secure until 2 Dec 2026) and Options > Direct connection (7.3, 7.4); FALCON=,
   GATE=, GATEPORT=. The service is `gate/updategate.py` (+ `test_updategate.py`, `make
   gatetest`), on `gateway/`'s aeragate.py (`tools/sync-gateway.sh`, read-only), handed to
   AERA-Gateway's session as EPlay's radiogate is (its `tools/sync-update.sh`, the installer's
@@ -191,7 +191,7 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
 - Speed: a change ships only if no row of the paired run (`make prof`, padded to the shipped
   places by common's `profpad.py`) is slower by more than one tick (AERA-Atari 098183d); a
   change that moves code gets a pad round first (`tools/objpad.py`, `atari/pads.txt` against the
-  last release's map), and a row still slower goes to the owner through the hub.
+  last release's map), and a row still slower goes to the owner through the AERA Orchestrator.
 
 ## EUpdate
 
@@ -241,7 +241,7 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   the files from a second host at signed addresses of 900 characters and more, idle connections
   closed; at a NetUSBee's pace, EUpdate on its own, the suggested rules on; under the reference TOS 4.04
   and NVDI where this machine has them. What it can't mimic (STinG with a NetUSBee, GitHub itself,
-  the real programs) is said in the report; the real family is the hub's acc_all.
+  the real programs) is said in the report; the real family is the AERA Orchestrator's acc_all.
 - **The tests' GitHub** is `tests/server.py` (its repository is `tests/github/repo.json`, a real
   one as the API gave it): `APIBASE=` points EUpdate at it, as at a GitHub Enterprise server.
   GitHub's real API isn't asked by any test.
@@ -285,8 +285,8 @@ Done in 2.03 (maintenance lifted for it, then back on 11 Nov): D8, D14 and Copy,
 D30, D35, D37, D41 (bold drawn as plain text twice: the VDI's bold cost a stock Falcon 55-95 ms),
 D42, D43, D44, D50, D51, W1, W2, W6, W7. Still open:
 - W24 (clicks through `click.h`): kept `0x102`, the AES counting the double click; under Hatari the
-  one-click loop loses or mistimes the rig's double click (the hub has the traces).
-- C11 (the own `form_loop` onto `dlg_do`) and C12 (the token's copy flag): the hub's, in `common/`
+  one-click loop loses or mistimes the rig's double click (the AERA Orchestrator has the traces).
+- C11 (the own `form_loop` onto `dlg_do`) and C12 (the token's copy flag): the AERA Orchestrator's, in `common/`
   first; taken with a release made anyway.
 
 ## Testing configuration (decided 10 Nov 2026; AERA-Atari 148df17, TEST-MATRIX.md)

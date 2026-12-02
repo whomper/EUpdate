@@ -39,8 +39,8 @@ and unpack it into a folder of its own:
 2. Load STinG (or run MiNT with MiNTnet).
 3. Start EUpdate: **Check** (^R), then **Update** (^D). **Help** opens the guide.
 
-**Needs:** any Atari from a 1 MB ST; on an ST, the Gateway (`sudo aera-gateway install update` on the
-Pi, its address in Settings > Secure); TOS, EmuTOS, MagiC or MiNT; a screen 640 pixels wide; about 500 KB free
+**Needs:** any Atari from a 1 MB ST; on an ST, the Gateway (`sudo aera-gateway install update --allow ATARI_IP` on
+the Pi, its address in Settings > Gateway); TOS, EmuTOS, MagiC or MiNT; a screen 640 pixels wide; about 500 KB free
 and room for the biggest download; STinG or MiNTnet. The guide has the tips: `FOLDR100.PRG` under
 TOS, STinG's Delay, and a GitHub token for more than 60 questions an hour.
 

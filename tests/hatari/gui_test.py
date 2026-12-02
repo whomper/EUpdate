@@ -13,12 +13,14 @@ NATFEATS=0: the INF has no NATFEATS= (the regression gate's row 12); at the
 end, in any case, no CRASH.LOG beside EUPDATE.PRG.
 """
 import os
+import re
 import shutil
 import socket
 import subprocess
 import sys
 import time
 
+from PIL import Image  # noqa: E402
 import rig
 from rig import K
 from machines import ci_path      # EUpdate writes lowercase names (6.6); Hatari keeps the case
@@ -69,6 +71,75 @@ def changed(r, base, name, act, tries=5, again=True):
         if open(shot, "rb").read() != open(base, "rb").read():
             return shot
     return shot
+
+
+# Settings' pages in its list, where a click chooses them (Falcon:16)
+TAB = {"Checks": 161, "Files": 201, "GitHub": 241, "Look": 281, "Gateway": 321, "Advanced": 361}
+
+
+def same(a, b):
+    """the dialog right of its list of pages, where a page and anything
+    it left behind would be (the pointer stays on the list)"""
+    box = (202, 118, 556, 380)
+    return (Image.open(a).convert("RGB").crop(box).tobytes() ==
+            Image.open(b).convert("RGB").crop(box).tobytes())
+
+
+def ground(shot):
+    """nothing below the pages' area but Cancel and OK: the row of air
+    above them, and the dialog's corner left of Cancel, one colour. A
+    page switch draws only the pages' area, so what the page opened
+    first (Checks) drew outside it would stay there (Falcon:16)"""
+    im = Image.open(shot).convert("RGB")
+    return all(im.crop(b).getcolors(1) is not None for b in ((205, 331, 550, 340), (205, 331, 352, 373)))
+
+
+def settings_pages(r, work):
+    """the family's Settings rule (decided 2 Dec 2026): a row of air above
+    Cancel and OK, and nothing left behind on a page switch. EUpdate
+    counts a page's objects in that row or outside the pages' area
+    (settings_crowded, on the emulator's console: 0 is right); then each
+    page reached from the fullest pages (Gateway, GitHub) is the same as
+    that page reached from another, and Checks the same as when Settings
+    opens"""
+    before = r.shot("pages_before")
+    fresh = changed(r, before, "pages_fresh", lambda: r.key(0x33, ctrl=True), again=False)   # ^,
+    console = open(os.path.join(work, "hatari.log"), errors="replace").read()
+    counts = re.findall(r"settings_crowded=(\d+)", console)    # Hatari's lines can run on after it
+    check(bool(counts) and all(c == "0" for c in counts),
+          "Settings: every page inside its area, a row of air above the buttons (settings_crowded %s)"
+          % ",".join(counts or ["not said"]))
+    left = []
+    for page in TAB:
+        if page != "Checks":
+            r.click(140, TAB[page])
+            time.sleep(1)
+            if not ground(r.shot("pages_%s_from_Checks" % page)):
+                left.append("%s from Checks" % page)
+        for full in ("Gateway", "GitHub"):
+            if page == full:
+                continue
+            r.click(140, TAB[full])
+            time.sleep(1)
+            r.click(140, TAB[page])
+            time.sleep(1)
+            after = r.shot("pages_%s_from_%s" % (page, full))
+            if not ground(after):
+                left.append("%s from %s, below its area" % (page, full))
+            if page == "Checks":
+                ref = fresh
+            else:
+                r.click(140, TAB["Checks" if full != "Checks" else "Files"])
+                time.sleep(1)
+                r.click(140, TAB[page])
+                time.sleep(1)
+                ref = r.shot("pages_%s_ref" % page)
+            if not same(after, ref):
+                left.append("%s from %s" % (page, full))
+    check(not left, "Settings: a page switch leaves nothing of the page before%s"
+          % (" (not: " + ", ".join(left) + ")" if left else ""))
+    r.key(K["UNDO"])
+    time.sleep(1)
 
 
 def wait_port(port, host="127.0.0.1"):
@@ -185,16 +256,28 @@ def main():
         # (the guidelines 5.4): the field scrolls, and all of it is kept.
         # Typed only once the GitHub page is up: on a loaded host the
         # dialog can be drawn before it takes clicks (the hub, 26 Oct)
-        changed(r, settings, "settings_github_page", lambda: r.click(140, 241))
+        changed(r, settings, "settings_github_page", lambda: r.click(140, TAB["GitHub"]))
         r.type(server_token())
         time.sleep(0.5)
         r.shot("settings_github")
-        r.click(140, 281)                      # Look
+        r.click(140, TAB["Look"])
         time.sleep(1)
         r.shot("settings_look")
-        r.click(140, 321)
+        r.click(140, TAB["Gateway"])
         time.sleep(1)
-        r.shot("settings_advanced")
+        r.shot("settings_gateway")
+        r.click(140, TAB["Advanced"])
+        time.sleep(1)
+        adv = r.shot("settings_advanced")
+        # the sixth page's tab (2.17 kept it past its table's end: a click
+        # on Advanced closed Settings as Cancel did): the dialog still up,
+        # its title band as on the Gateway page, the page itself changed
+        band = (96, 120, 552, 138)
+        gw = Image.open(os.path.join(work, "shots", "settings_gateway.png")).convert("RGB")
+        av = Image.open(adv).convert("RGB")
+        check(gw.crop(band).tobytes() == av.crop(band).tobytes() and
+              gw.crop((204, 150, 548, 340)).tobytes() != av.crop((204, 150, 548, 340)).tobytes(),
+              "Settings: a click on Advanced shows its page, the dialog still open")
         r.key(K["RETURN"])                     # OK
         time.sleep(1.5)
         r.ctrl("r")                            # a check, with the token
@@ -204,6 +287,7 @@ def main():
         sent = open(auth_log).read().split("\n") if os.path.exists(auth_log) else []
         check("Bearer " + server_token() in sent,
               "a 93-character token typed into Settings reaches GitHub whole")
+        settings_pages(r, work)
         r.click(40, 9)                         # the Desk menu: About
         time.sleep(1)
         r.click(60, 27)

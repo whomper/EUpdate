@@ -443,7 +443,7 @@ static int group_of(short var)
 }
 #define NTICK 12
 static short tick_box[NTICK], tick_lbl[NTICK], tick_var[NTICK], nticks;
-static short page_of[DMAX], npages, cur_page, page_tab[6];
+static short page_of[DMAX], npages, cur_page, page_tab[1 + 6];	/* from 1: a page's tab */
 static short page_box;		/* the parts' area, drawn again for another part */
 
 static TEDINFO *d_ted(const char *text, short just, short color)
@@ -908,9 +908,10 @@ static void part_look(short x, short y)
 	d_add(G_STRING, 0, 0, (long)"new in orange, current in teal", x + 3, ROW(2), 30, 1);
 }
 
-/* the family's Secure page (the guidelines 5.x, 7.3, 7.4): how EUpdate
-   reaches GitHub, in the same words as every app's */
-static void part_secure(short x, short y)
+/* the family's Gateway page (the guidelines' Settings, 7.3, 7.4; the
+   page was Secure until 2 Dec 2026): how EUpdate reaches GitHub, in the
+   same words as every app's */
+static void part_gateway(short x, short y)
 {
 	rows_at(y);
 	d_tick(x, ROW(0), "Direct connection", T_DIRECT);
@@ -931,12 +932,30 @@ static void part_advanced(short x, short y)
 	d_add(G_STRING, 0, 0, (long)"the token never goes into it", x + 3, ROW(3), 28, 1);
 }
 
+/* a page's object reaching into the row of air above the buttons, or
+   outside the pages' area, counted as common's settings_crowded does:
+   0 is right. The rigs read it from the emulator's console (NatFeats) */
+static void crowded_check(short button)
+{
+	char m[48];
+	short i, n = 0, top = tree[page_box].ob_y, left = tree[page_box].ob_x;
+	short bottom = (short)(tree[button].ob_y - gl_hchar);
+	short right = (short)(left + tree[page_box].ob_width);
+	for (i = 1; i < nobj; i++)
+		if (page_of[i] && (tree[i].ob_y < top || tree[i].ob_x < left ||
+				   tree[i].ob_y + tree[i].ob_height > bottom ||
+				   tree[i].ob_x + tree[i].ob_width > right))
+			n++;
+	snprintf(m, sizeof(m), "EUpdate: settings_crowded=%d", n);
+	nf_debug(m);
+}
+
 #define SW 13			/* the list's width */
 #define SX (SW + 2)		/* where the settings start */
 
 int dlg_settings(void)
 {
-	static const char *names[] = { "  Checks", "  Files", "  GitHub", "  Look", "  Secure", "  Advanced" };
+	static const char *names[] = { "  Checks", "  Files", "  GitHub", "  Look", "  Gateway", "  Advanced" };
 	short k, from, gap = (short)(gl_hchar / 2), ok, r;
 	snprintf(s_hours, sizeof(s_hours), "%d", opt.hours);
 	str_copy(s_token, opt.token, sizeof(s_token));
@@ -966,7 +985,11 @@ int dlg_settings(void)
 					 0, (short)((2 + k * 2) | ((k * gap) << 8)),
 					 (short)(SW | (0 << 8)), 1);
 	}
-	page_box = d_add(G_IBOX, 0, 0, 0, SX - 1, 2, 42, 12);
+	/* the pages' area ends a row above Cancel and OK (decided 2 Dec 2026):
+	   a row of air under the last setting, and nothing of a page outside
+	   the area, so a page switch, which draws the area again, leaves
+	   nothing of the page before */
+	page_box = d_add(G_IBOX, 0, 0, 0, SX - 1, 2, 42, 11);
 	for (k = 1; k <= 6; k++) {
 		from = nobj;
 		adding_page = k;
@@ -977,7 +1000,7 @@ int dlg_settings(void)
 		case 2: part_files(SX, 4); break;
 		case 3: part_github(SX, 4); break;
 		case 4: part_look(SX, 4); break;
-		case 5: part_secure(SX, 4); break;
+		case 5: part_gateway(SX, 4); break;
 		default: part_advanced(SX, 4);
 		}
 		page_mark(from);
@@ -986,6 +1009,7 @@ int dlg_settings(void)
 	d_button(SX + 18, 14, 10, "Cancel", EXIT);
 	ok = d_button(SX + 30, 14, 10, "OK", EXIT | DEFAULT);
 	d_end();
+	crowded_check(ok);
 	show_page(1, 0);
 	open_box("Settings");
 	for (;;) {

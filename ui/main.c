@@ -364,7 +364,7 @@ static int job_begin(void)
 		return 0;
 	}
 	if (!opt.falcon && !opt.gate[0]) {
-		alert(1, "[3][EUpdate reaches GitHub through|the Gateway on this Atari: give|its address in Settings > Secure.][ OK ]");
+		alert(1, "[3][EUpdate reaches GitHub|through the Gateway on this|Atari: give its address in|Settings > Gateway.][ OK ]");
 		return 0;
 	}
 	if (opt.falcon && pf_size(conn_cacert) < 0) {
