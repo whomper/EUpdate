@@ -106,9 +106,12 @@ def settings_pages(r, work):
     fresh = changed(r, before, "pages_fresh", lambda: r.key(0x33, ctrl=True), again=False)   # ^,
     console = open(os.path.join(work, "hatari.log"), errors="replace").read()
     counts = re.findall(r"settings_crowded=(\d+)", console)    # Hatari's lines can run on after it
-    check(bool(counts) and all(c == "0" for c in counts),
-          "Settings: every page inside its area, a row of air above the buttons (settings_crowded %s)"
-          % ",".join(counts or ["not said"]))
+    if os.environ.get("NATFEATS") == "0":
+        print("     settings_crowded not said: no NatFeats on this boot (the gate's NatFeats-off row)")
+    else:
+        check(bool(counts) and all(c == "0" for c in counts),
+              "Settings: every page inside its area, a row of air above the buttons (settings_crowded %s)"
+              % ",".join(counts or ["not said"]))
     left = []
     for page in TAB:
         if page != "Checks":

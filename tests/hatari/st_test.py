@@ -7,7 +7,7 @@ and reaches GitHub through the Gateway's update service (gate/updategate.py
 on this computer, in front of tests/server.py over TLS), in plain HTTP.
 
     st_test.py WORK [MACHINE]     (MACHINE: ST:mono; ST:med, ST-1:mono, STE;
-                                   ST:low: the alert of the guidelines' 5.2)
+                                   ST:low, TT:ttlow: the alert of the guidelines' 5.2)
 
 On ST:low it says it needs a screen 640 pixels wide, and the desktop comes
 back. Elsewhere, from the keyboard alone (every resolution the same):
@@ -202,7 +202,7 @@ def through_gateway():
 def main():
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
-    if spec.endswith(":low"):
+    if spec.endswith(":low") or spec.endswith(":ttlow"):
         low()
     else:
         through_gateway()
