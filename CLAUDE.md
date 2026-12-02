@@ -193,6 +193,17 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   change that moves code gets a pad round first (`tools/objpad.py`, `atari/pads.txt` against the
   last release's map), and a row still slower goes to the owner through the AERA Orchestrator.
 
+## On main for the next release
+
+- 2fdfac5b, the Settings rule (decided 2 Dec 2026): the Secure page named Gateway, a row of air
+  above the buttons. Notes: "Settings: the Secure page is now named Gateway."
+- 2fdfac5b, a fault in 2.17 (the AERA Orchestrator, 2 Dec 2026: rides the next release):
+  `page_tab` one short, so a click on Advanced closed Settings as Cancel. The stray write landed on
+  `cur_page` (0x5207e after `page_tab` in 2.17's .bss; 0x527ec in the ColdFire build), which
+  `show_page(1, 0)` resets before anything reads it: no crash, nothing lost but that click. The
+  candidate's message names that symbol and use; its case is in `gui_test.py`. Notes: "Settings:
+  Advanced can be reached by a click again (2.17 closed Settings instead)".
+
 ## EUpdate
 
 - **What it is:** `EUPDATE.PRG`, a program only (no accessory: its work is TLS to GitHub, which an
