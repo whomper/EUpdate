@@ -67,6 +67,10 @@ common/     the code the AERA programs share (git subtree of AERA-Atari): the ru
 tests/      unit.c, integration.py with server.py, the fuzz targets, the Hatari rigs (tests/hatari)
 tools/      the help file, the version bump, common/'s update (the icon is the family's:
             common/icons/EUPDATE.txt, made by `make icons`)
+gate/       updategate.py, the Gateway's update service for EUpdate on an ST (AERA-Gateway takes
+            it), and its tests (`make gatetest`)
+gateway/    the Gateway's shared code, aeragate.py (git subtree of AERA-Gateway, read-only)
+icons/      in the release: EUPDATE.RSC, and EUPDNV.RSC to rename under NVDI's own palette
 docs/       the user guide (GUIDE.md, the source of EUPDATE.HYP) and pictures
 ```
 
