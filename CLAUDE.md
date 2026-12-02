@@ -188,21 +188,13 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   AERA-Gateway's session as EPlay's radiogate is (its `tools/sync-update.sh`, the installer's
   `update` recipe); EUpdate's release that needs it names that Gateway release and goes after it.
   Rigs: `make itest` (the whole run through updategate), `tests/hatari/st_test.py WORK MACHINE`.
+- Lifted for one release (2 Dec 2026: the Settings rule of that day, the Gateway page and a row of air
+  above the buttons, with 2.17's `page_tab` fault, where a click on Advanced closed Settings): done in 2.18
+  (the AERA Orchestrator's go, 2 Dec 2026), and maintenance is back on.
 - Speed: a change ships only if no row of the paired run (`make prof`, padded to the shipped
   places by common's `profpad.py`) is slower by more than one tick (AERA-Atari 098183d); a
   change that moves code gets a pad round first (`tools/objpad.py`, `atari/pads.txt` against the
   last release's map), and a row still slower goes to the owner through the AERA Orchestrator.
-
-## On main for the next release
-
-- 2fdfac5b, the Settings rule (decided 2 Dec 2026): the Secure page named Gateway, a row of air
-  above the buttons. Notes: "Settings: the Secure page is now named Gateway."
-- 2fdfac5b, a fault in 2.17 (the AERA Orchestrator, 2 Dec 2026: rides the next release):
-  `page_tab` one short, so a click on Advanced closed Settings as Cancel. The stray write landed on
-  `cur_page` (0x5207e after `page_tab` in 2.17's .bss; 0x527ec in the ColdFire build), which
-  `show_page(1, 0)` resets before anything reads it: no crash, nothing lost but that click. The
-  candidate's message names that symbol and use; its case is in `gui_test.py`. Notes: "Settings:
-  Advanced can be reached by a click again (2.17 closed Settings instead)".
 
 ## EUpdate
 
