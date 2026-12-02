@@ -502,12 +502,19 @@ class Session:
             if len(msgs) > HISTORY_MESSAGES:
                 self.message("I", "%d earlier messages are not shown." % (len(msgs) - HISTORY_MESSAGES))
                 msgs = msgs[-HISTORY_MESSAGES:]
-            for role, body in msgs:
-                self.message(role, body)
+            if not self.history(msgs):
+                self.online()           # another asked for: the Atari's line is served now
+                return
             if getattr(self.be, "code_partial", False):
                 self.message("I", "This session is too long to read to its end at once: "
                              "later messages are not shown yet. Open it again to read on "
                              "from here, or open it on claude.ai.")
+            elif "W" in self.flags_sent.get(oid, "") and hasattr(self.be, "follow_code"):
+                # still at work: what it does next comes in as it happens
+                self.out("Y", "1")
+                self.notice("Claude Code is working...")
+                self.out("M", "A")
+                self.follow(lambda on_delta: self.be.follow_code(oid, on_delta))
             self.online()
             return
         self.notice("Loading chat...")
@@ -529,8 +536,9 @@ class Session:
         if len(msgs) > HISTORY_MESSAGES:
             self.message("I", "%d earlier messages are not shown." % (len(msgs) - HISTORY_MESSAGES))
             msgs = msgs[-HISTORY_MESSAGES:]
-        for role, body in msgs:
-            self.message(role, body)
+        if not self.history(msgs):
+            self.online()
+            return
         if self.readonly:
             self.message("I", MOVED_CHAT)
         self.online()
@@ -610,13 +618,8 @@ class Session:
         fmt = Formatter(self.styles)
         if self.chat_kind == "CODE":
             self.notice("Claude Code is working...")
-            try:
-                title = self.be.send_code(self.chat_id, text, lambda d: self.ops(fmt.feed(d)),
-                                          **({"files": files} if files else {}))
-            finally:
-                self.ops(fmt.finish())
-                self.out("Z")
-                self.out("Y", "0")
+            title = self.follow(lambda on_delta: self.be.send_code(
+                self.chat_id, text, on_delta, **({"files": files} if files else {})), fmt)
             if title:
                 self.out("T", title)
             self._usage_at = -1e9       # a reply uses some of the session
@@ -644,6 +647,37 @@ class Session:
             self.send_list("PROJECT", name, chats, back=True)
         self._usage_at = -1e9           # a reply uses some of the session
         self.online()
+
+    def history(self, msgs):
+        """a chat's or session's messages to the Atari; False, the rest
+        left unsent, once it asks for something else (another chat clicked
+        while this one came in, 2 Dec 2026: a slow link held the bridge in
+        this loop until all of it had gone, the Atari drawing it under the
+        new chat's title)"""
+        for role, body in msgs:
+            if self.atari_wants():
+                return False
+            self.message(role, body)
+        return True
+
+    def follow(self, run, fmt=None):
+        """RUN(on_delta), a Code session's reply followed as it comes; the
+        Atari busy (Y 1) until it ends, or until it asks for anything else
+        (another session, a message, New chat, Quit): then the reply is
+        left to run on claude.ai and the Atari's line is served at once (2
+        Dec 2026: a reply working for minutes had held everything up)"""
+        fmt = fmt or Formatter(self.styles)
+        if hasattr(self.be, "code_stop"):
+            self.be.code_stop = self.atari_wants
+        try:
+            return run(lambda d: self.ops(fmt.feed(d)))
+        finally:
+            if hasattr(self.be, "code_stop"):
+                # a reply left running is no read cut short: the next OPEN reads in full
+                self.be.code_stop, self.be.code_stopped = None, False
+            self.ops(fmt.finish())
+            self.out("Z")
+            self.out("Y", "0")
 
     def cmd_account(self, *_):
         """The Account page: plan, usage and when it resets, account details."""
