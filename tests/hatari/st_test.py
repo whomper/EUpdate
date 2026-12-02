@@ -67,6 +67,20 @@ def look(path):
     return "alert" if light > 0.4 * mid.width * mid.height else "other"
 
 
+def gone(alert, after):
+    """the alert's box no longer on the screen, the desktop around it: TOS 3
+    and later may open a window of C: in the middle, which look() can't
+    tell from an alert"""
+    a = Image.open(alert).convert("RGB")
+    b = Image.open(after).convert("RGB")
+    w, h = a.size
+    if b.size != a.size or not desktopish(b.crop((w // 8, h * 4 // 5, w * 7 // 8, h * 19 // 20))):
+        return False
+    box = (w // 8, h * 2 // 5, w * 7 // 8, h * 3 // 5)
+    pa, pb = list(a.crop(box).getdata()), list(b.crop(box).getdata())
+    return sum(1 for x, y in zip(pa, pb) if x != y) > 0.1 * len(pa)
+
+
 def wait_port(port):
     for _ in range(50):
         try:
@@ -114,10 +128,11 @@ def low():
     print("on", m.describe(), flush=True)
     r = rig.Rig(work, m, display=os.environ.get("XDISPLAY", ":99"))
     try:
-        seen = "other"
+        seen, shot = "other", None
         for i in range(30):
             time.sleep(2)
-            seen = look(r.shot("t%02d" % i))
+            shot = r.shot("t%02d" % i)
+            seen = look(shot)
             if seen == "alert":
                 break
         check(seen == "alert", "on %s EUpdate says it needs a screen 640 pixels wide" % spec)
@@ -125,7 +140,10 @@ def low():
         back = "other"
         for i in range(10):
             time.sleep(1.5)
-            back = look(r.shot("after%02d" % i))
+            after = r.shot("after%02d" % i)
+            back = look(after)
+            if back != "desktop" and shot and gone(shot, after):
+                back = "desktop"
             if back == "desktop":
                 break
         check(back == "desktop", "OK: the desktop again")
@@ -186,7 +204,10 @@ def through_gateway():
         back = "other"
         for i in range(15):
             time.sleep(1.5)
-            back = look(r.shot("after%02d" % i))
+            after = r.shot("after%02d" % i)
+            back = look(after)
+            if back != "desktop" and shot and gone(shot, after):
+                back = "desktop"
             if back == "desktop":
                 break
         check(back == "desktop", "^Q: the desktop again")
