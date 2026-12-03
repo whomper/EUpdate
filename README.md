@@ -7,8 +7,8 @@ GitHub, follows the ones you choose into folders of your choice, and updates the
 
 **Highlights**
 
-- **Every Atari, the ST and STE too:** a 68000 reaches GitHub through the Gateway's update service.
-- **TLS on the Atari itself** on any 68020 or better: a TT, a Falcon (the handshake on its DSP), a CT60, the FireBee.
+- **Every Atari, the ST and STE too:** the Gateway's update service makes GitHub's TLS for it, on any machine.
+- **Or TLS on the Atari itself** on any 68020 or better: a TT, a Falcon (the handshake on its DSP), a CT60, the FireBee.
 - **The AERA programs, ready to follow** on its first start, each into `C:\AERA\`.
 - **Find on GitHub** repositories or owners; a GitHub token is optional, kept encrypted, for more an hour.
 - **Follow** a repository into a folder and see at a glance whether you are current.
@@ -46,7 +46,7 @@ guide has the rest.
 A 68020 or better talks to GitHub over TLS itself (`TLS.OVL`). An ST or STE can't do GitHub's TLS, so it
 goes through [AERA-Gateway](https://github.com/whomper/AERA-Gateway) (1.66 or later), a Raspberry Pi on the home
 network: its update service makes the secure connection to GitHub's hosts alone, and EUpdate gets the answers in
-plain HTTP. On a 68020 or better the Gateway is optional (Settings > Gateway).
+plain HTTP. A 68020 or better can use either: TLS on the Atari (a Direct connection) or the Gateway's (Settings > Gateway).
 
 ## Building
 
