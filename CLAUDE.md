@@ -191,18 +191,13 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
 - Lifted for one release (2 Dec 2026: the Settings rule of that day, the Gateway page and a row of air
   above the buttons, with 2.17's `page_tab` fault, where a click on Advanced closed Settings): done in 2.18
   (the AERA Orchestrator's go, 2 Dec 2026), and maintenance is back on.
+- Lifted for one release (3 Dec 2026: every app released with its latest code): 2.19, with the Settings
+  rule of 3 Dec 2026 (no page headings, no explanations, no Advanced page; AERA-Atari 980d6ab), the
+  AERA Orchestrator's go the same day; maintenance is back on.
 - Speed: a change ships only if no row of the paired run (`make prof`, padded to the shipped
   places by common's `profpad.py`) is slower by more than one tick (AERA-Atari 098183d); a
   change that moves code gets a pad round first (`tools/objpad.py`, `atari/pads.txt` against the
   last release's map), and a row still slower goes to the owner through the AERA Orchestrator.
-
-## On main for the next release
-
-- The Settings rule of 3 Dec 2026 (AERA-Atari 980d6ab, common 1483590; guidelines 3.1, 6.4): no page
-  headings, no explanations (they are in the help file's Settings), no Advanced page; Check certificates
-  on the DSP under Direct connection on Gateway, Write a log in the Options menu only; the dialog 15 rows.
-  Notes: "Settings: no Advanced page: Check certificates on the DSP is on the Gateway page, Write a log
-  in the Options menu."
 
 ## EUpdate
 
