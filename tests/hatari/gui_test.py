@@ -74,13 +74,13 @@ def changed(r, base, name, act, tries=5, again=True):
 
 
 # Settings' pages in its list, where a click chooses them (Falcon:16)
-TAB = {"Checks": 161, "Files": 201, "GitHub": 241, "Look": 281, "Gateway": 321, "Advanced": 361}
+TAB = {"Checks": 169, "Files": 209, "GitHub": 249, "Look": 289, "Gateway": 329}
 
 
 def same(a, b):
     """the dialog right of its list of pages, where a page and anything
     it left behind would be (the pointer stays on the list)"""
-    box = (202, 118, 556, 380)
+    box = (202, 126, 556, 372)
     return (Image.open(a).convert("RGB").crop(box).tobytes() ==
             Image.open(b).convert("RGB").crop(box).tobytes())
 
@@ -91,7 +91,7 @@ def ground(shot):
     page switch draws only the pages' area, so what the page opened
     first (Checks) drew outside it would stay there (Falcon:16)"""
     im = Image.open(shot).convert("RGB")
-    return all(im.crop(b).getcolors(1) is not None for b in ((205, 331, 550, 340), (205, 331, 352, 373)))
+    return all(im.crop(b).getcolors(1) is not None for b in ((205, 323, 550, 332), (205, 323, 352, 365)))
 
 
 def settings_pages(r, work):
@@ -237,7 +237,7 @@ def main():
         settings = changed(r, before, "settings", lambda: r.key(0x33, ctrl=True), again=False)   # ^,
         # every 999 hours: refused with an alert saying what to type, the
         # field kept as typed (D30, the words decided of 10 Nov 2026); then 24
-        r.click(410, 217)                      # [Every] __ hours
+        r.click(410, 193)                      # [Every] __ hours
         time.sleep(1)
         r.key(K["ESC"])                        # the hours field emptied
         r.type("999")
@@ -268,19 +268,16 @@ def main():
         r.shot("settings_look")
         r.click(140, TAB["Gateway"])
         time.sleep(1)
-        r.shot("settings_gateway")
-        r.click(140, TAB["Advanced"])
-        time.sleep(1)
-        adv = r.shot("settings_advanced")
-        # the sixth page's tab (2.17 kept it past its table's end: a click
-        # on Advanced closed Settings as Cancel did): the dialog still up,
-        # its title band as on the Gateway page, the page itself changed
-        band = (96, 120, 552, 138)
-        gw = Image.open(os.path.join(work, "shots", "settings_gateway.png")).convert("RGB")
-        av = Image.open(adv).convert("RGB")
-        check(gw.crop(band).tobytes() == av.crop(band).tobytes() and
-              gw.crop((204, 150, 548, 340)).tobytes() != av.crop((204, 150, 548, 340)).tobytes(),
-              "Settings: a click on Advanced shows its page, the dialog still open")
+        gwshot = r.shot("settings_gateway")
+        # the last page's tab (2.17 kept it past its table's end: a click
+        # on its last page closed Settings as Cancel did): the dialog still
+        # up, its title band as on the Look page, the page itself changed
+        band = (96, 128, 552, 146)
+        lk = Image.open(os.path.join(work, "shots", "settings_look.png")).convert("RGB")
+        gw = Image.open(gwshot).convert("RGB")
+        check(lk.crop(band).tobytes() == gw.crop(band).tobytes() and
+              lk.crop((204, 150, 548, 320)).tobytes() != gw.crop((204, 150, 548, 320)).tobytes(),
+              "Settings: a click on Gateway, the last page, shows it, the dialog still open")
         r.key(K["RETURN"])                     # OK
         time.sleep(1.5)
         r.ctrl("r")                            # a check, with the token

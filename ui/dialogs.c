@@ -430,7 +430,7 @@ static short d_do(const char *name, short edit)
  * words), framed fields and choice buttons that open a list. */
 
 enum {
-	T_FETCH, T_SHORTEN, T_COLOUR, T_LOG, T_DSP, T_UNZIP, T_NOW, T_DIRECT,
+	T_FETCH, T_SHORTEN, T_COLOUR, T_DSP, T_UNZIP, T_NOW, T_DIRECT,
 	/* choices, one of a group: when to check; what Find looks for */
 	T_NEVER, T_START, T_EVERY, T_REPOS, T_OWNERS, NT
 };
@@ -443,7 +443,7 @@ static int group_of(short var)
 }
 #define NTICK 12
 static short tick_box[NTICK], tick_lbl[NTICK], tick_var[NTICK], nticks;
-static short page_of[DMAX], npages, cur_page, page_tab[1 + 6];	/* from 1: a page's tab */
+static short page_of[DMAX], npages, cur_page, page_tab[1 + 5];	/* from 1: a page's tab */
 static short page_box;		/* the parts' area, drawn again for another part */
 
 static TEDINFO *d_ted(const char *text, short just, short color)
@@ -875,17 +875,12 @@ static void part_checks(short x, short y)
 	d_field(x + 30, ROW(1), s_hours, 3, 3, '9');
 	d_add(G_STRING, 0, 0, (long)"hours", x + 34, ROW(1), 5, 1);
 	d_tick(x, ROW(3), "Download what is new, not only say so", T_FETCH);
-	d_add(G_STRING, 0, 0, (long)"(only while EUpdate runs: let the", x + 3, ROW(4), 33, 1);
-	d_add(G_STRING, 0, 0, (long)"desktop start it, to keep to them)", x + 3, ROW(5), 34, 1);
 }
 
 static void part_files(short x, short y)
 {
 	rows_at(y);
 	d_tick(x, ROW(0), "Shorten long names to 8+3", T_SHORTEN);
-	d_add(G_STRING, 0, 0, (long)"for TOS: EFTP-1.45.zip -> EFTP-1_4.ZIP", x + 3, ROW(1), 38, 1);
-	d_add(G_STRING, 0, 0, (long)"(off with MiNT or MagiC", x + 3, ROW(2), 23, 1);
-	d_add(G_STRING, 0, 0, (long)"and long names)", x + 3, ROW(3), 15, 1);
 }
 
 static void part_github(short x, short y)
@@ -893,43 +888,29 @@ static void part_github(short x, short y)
 	rows_at(y);
 	d_add(G_STRING, 0, 0, (long)"Token", x, ROW(0), 5, 1);
 	d_pass(x + 6, ROW(0), s_token, 30, sizeof(s_token) - 1);
-	d_add(G_STRING, 0, 0, (long)"Without one GitHub answers 60 times", x, ROW(1), 35, 1);
-	d_add(G_STRING, 0, 0, (long)"an hour; with one, 5,000. Make one on", x, ROW(2), 37, 1);
-	d_add(G_STRING, 0, 0, (long)"github.com: Settings > Developer", x, ROW(3), 32, 1);
-	d_add(G_STRING, 0, 0, (long)"settings > Tokens, with no rights.", x, ROW(4), 34, 1);
-	d_add(G_STRING, 0, 0, (long)"It is kept encrypted (EUPDATE.KEY).", x, ROW(5), 35, 1);
 }
 
 static void part_look(short x, short y)
 {
 	rows_at(y);
 	d_tick(x, ROW(0), "Use colours", T_COLOUR);
-	d_add(G_STRING, 0, 0, (long)"on screens with 16 colours or more:", x + 3, ROW(1), 35, 1);
-	d_add(G_STRING, 0, 0, (long)"new in orange, current in teal", x + 3, ROW(2), 30, 1);
 }
 
 /* the family's Gateway page (the guidelines' Settings, 7.3, 7.4; the
    page was Secure until 2 Dec 2026): how EUpdate reaches GitHub, in the
-   same words as every app's */
+   same words as every app's; the DSP's tick under Direct connection, as
+   ECal's, EContact's and EMail's (from Advanced, gone 3 Dec 2026) */
 static void part_gateway(short x, short y)
 {
 	rows_at(y);
 	d_tick(x, ROW(0), "Direct connection", T_DIRECT);
 	d_add(G_STRING, 0, 0, (long)"TLS on this Atari (68020 or better)", x + 3, ROW(1), 35, 1);
-	d_add(G_STRING, 0, 0, (long)"Through the Gateway:", x, ROW(3), 20, 1);
-	d_add(G_STRING, 0, 0, (long)"Address", x + 3, ROW(4), 7, 1);
-	d_field(x + 11, ROW(4), s_gate, 26, sizeof(s_gate) - 1, 'X');
-	d_add(G_STRING, 0, 0, (long)"Port", x + 3, ROW(5), 4, 1);
-	d_field(x + 11, ROW(5), s_gateport, 5, 5, '9');
-}
-
-static void part_advanced(short x, short y)
-{
-	rows_at(y);
-	d_tick(x, ROW(0), "Check certificates on the DSP", T_DSP);
-	d_add(G_STRING, 0, 0, (long)"(else the 68030 does it all)", x + 3, ROW(1), 28, 1);
-	d_tick(x, ROW(2), "Write a log (EUPDATE.LOG)", T_LOG);
-	d_add(G_STRING, 0, 0, (long)"the token never goes into it", x + 3, ROW(3), 28, 1);
+	d_tick(x + 3, ROW(2), "Check certificates on the DSP", T_DSP);
+	d_add(G_STRING, 0, 0, (long)"Through the Gateway:", x, ROW(4), 20, 1);
+	d_add(G_STRING, 0, 0, (long)"Address", x + 3, ROW(5), 7, 1);
+	d_field(x + 11, ROW(5), s_gate, 26, sizeof(s_gate) - 1, 'X');
+	d_add(G_STRING, 0, 0, (long)"Port", x + 3, ROW(6), 4, 1);
+	d_field(x + 11, ROW(6), s_gateport, 5, 5, '9');
 }
 
 /* a page's object reaching into the row of air above the buttons, or
@@ -952,10 +933,12 @@ static void crowded_check(short button)
 
 #define SW 13			/* the list's width */
 #define SX (SW + 2)		/* where the settings start */
+#define SH 15			/* the dialog's rows */
+#define NPAGES 5
 
 int dlg_settings(void)
 {
-	static const char *names[] = { "  Checks", "  Files", "  GitHub", "  Look", "  Gateway", "  Advanced" };
+	static const char *names[] = { "  Checks", "  Files", "  GitHub", "  Look", "  Gateway" };
 	short k, from, gap = (short)(gl_hchar / 2), ok, r;
 	snprintf(s_hours, sizeof(s_hours), "%d", opt.hours);
 	str_copy(s_token, opt.token, sizeof(s_token));
@@ -965,12 +948,14 @@ int dlg_settings(void)
 	s_on[T_FETCH] = opt.fetch;
 	s_on[T_SHORTEN] = opt.shorten;
 	s_on[T_COLOUR] = opt.colour;
-	s_on[T_LOG] = opt.log;
 	s_on[T_DSP] = opt.dsp;
 	s_on[T_DIRECT] = opt.falcon > 0;
 	str_copy(s_gate, opt.gate, sizeof(s_gate));
 	snprintf(s_gateport, sizeof(s_gateport), "%u", opt.gateport);
-	d_begin(SX + 42, 16);
+	/* the fullest page (Gateway, 7 rows from row 2), the row of air, the
+	   buttons and an empty row (no headings over the pages since 3 Dec
+	   2026) */
+	d_begin(SX + 42, SH);
 	nticks = 0;
 	npages = 0;
 	adding_page = 0;
@@ -978,8 +963,8 @@ int dlg_settings(void)
 	d_band(SX + 42, " Settings");
 	/* the list: plain words on white, the chosen one in a black bar, a
 	   line between it and the settings */
-	d_add(G_BOX, 0, 0, 0x00001171L, SW, 1, (short)(0 | (1 << 8)), 15);
-	for (k = 0; k < 6; k++) {
+	d_add(G_BOX, 0, 0, 0x00001171L, SW, 1, (short)(0 | (1 << 8)), SH - 1);
+	for (k = 0; k < NPAGES; k++) {
 		npages++;
 		page_tab[npages] = d_add(G_BOXTEXT, TOUCHEXIT, 0, (long)d_ted(names[k], 0, 0x1180),
 					 0, (short)((2 + k * 2) | ((k * gap) << 8)),
@@ -989,25 +974,24 @@ int dlg_settings(void)
 	   a row of air under the last setting, and nothing of a page outside
 	   the area, so a page switch, which draws the area again, leaves
 	   nothing of the page before */
-	page_box = d_add(G_IBOX, 0, 0, 0, SX - 1, 2, 42, 11);
-	for (k = 1; k <= 6; k++) {
+	page_box = d_add(G_IBOX, 0, 0, 0, SX - 1, 2, 42, SH - 5);
+	/* no heading over a page: the list's black bar names it (decided 3 Dec
+	   2026); its settings from row 2 */
+	for (k = 1; k <= NPAGES; k++) {
 		from = nobj;
 		adding_page = k;
-		d_add(G_STRING, 0, 0, (long)(names[k - 1] + 2), SX, 2, (short)strlen(names[k - 1] + 2), 1);
-		d_add(G_BOX, 0, 0, 0x00001171L, SX, (short)(3 | (2 << 8)), 40, (short)(0 | (1 << 8)));
 		switch (k) {
-		case 1: part_checks(SX, 4); break;
-		case 2: part_files(SX, 4); break;
-		case 3: part_github(SX, 4); break;
-		case 4: part_look(SX, 4); break;
-		case 5: part_gateway(SX, 4); break;
-		default: part_advanced(SX, 4);
+		case 1: part_checks(SX, 2); break;
+		case 2: part_files(SX, 2); break;
+		case 3: part_github(SX, 2); break;
+		case 4: part_look(SX, 2); break;
+		default: part_gateway(SX, 2);
 		}
 		page_mark(from);
 	}
 	adding_page = 0;
-	d_button(SX + 18, 14, 10, "Cancel", EXIT);
-	ok = d_button(SX + 30, 14, 10, "OK", EXIT | DEFAULT);
+	d_button(SX + 18, SH - 2, 10, "Cancel", EXIT);
+	ok = d_button(SX + 30, SH - 2, 10, "OK", EXIT | DEFAULT);
 	d_end();
 	crowded_check(ok);
 	show_page(1, 0);
@@ -1062,7 +1046,6 @@ int dlg_settings(void)
 	opt.fetch = s_on[T_FETCH];
 	opt.shorten = s_on[T_SHORTEN];
 	opt.colour = s_on[T_COLOUR];
-	opt.log = s_on[T_LOG];
 	opt.dsp = s_on[T_DSP];
 	opt.falcon = s_on[T_DIRECT];
 	str_copy(opt.gate, str_trim(s_gate), sizeof(opt.gate));

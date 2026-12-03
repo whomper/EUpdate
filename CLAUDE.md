@@ -196,6 +196,14 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   change that moves code gets a pad round first (`tools/objpad.py`, `atari/pads.txt` against the
   last release's map), and a row still slower goes to the owner through the AERA Orchestrator.
 
+## On main for the next release
+
+- The Settings rule of 3 Dec 2026 (AERA-Atari 980d6ab, common 1483590; guidelines 3.1, 6.4): no page
+  headings, no explanations (they are in the help file's Settings), no Advanced page; Check certificates
+  on the DSP under Direct connection on Gateway, Write a log in the Options menu only; the dialog 15 rows.
+  Notes: "Settings: no Advanced page: Check certificates on the DSP is on the Gateway page, Write a log
+  in the Options menu."
+
 ## EUpdate
 
 - **What it is:** `EUPDATE.PRG`, a program only (no accessory: its work is TLS to GitHub, which an

@@ -326,11 +326,12 @@ window.
 
 - **Checks**: when EUpdate checks by itself, and whether it downloads
   what it finds (see [On a schedule](#on-a-schedule)).
-- **Files**: long names shortened to 8+3, for TOS's disks; off for
-  MiNT or MagiC with long names.
+- **Files**: **Shorten long names to 8+3**, for TOS's disks
+  (`EFTP-1.45.zip` becomes `EFTP-1_4.ZIP`); off for MiNT or MagiC with
+  long names.
 - **GitHub**: your token (see [Your GitHub token](#your-github-token)).
-- **Look**: colours (new releases in orange, current ones in teal, on
-  screens with 16 colours or more). The Hebrew keyboard is F10 alone: it
+- **Look**: **Use colours**: new releases in orange, current ones in
+  teal, on screens with 16 colours or more. The Hebrew keyboard is F10 alone: it
   starts off each time, and its badge shows at the toolbar's right end
   while it is on.
   The dialogs and alerts take the AES's own look: 3D where it has one
@@ -339,10 +340,12 @@ window.
   this Atari, a 68020 or better), the same as Options > Direct
   connection; or, with it off, **Through the Gateway**: its Address and
   Port (8680, the Gateway's `update` service). Ticking Direct connection
-  loads `TLS.OVL` at once, and says so if it can't.
-- **Advanced**: whether the Falcon's DSP checks GitHub's certificates
-  and does the key exchange (else the 68030 does it all), and the
-  log, `EUPDATE.LOG` (**Write a log**).
+  loads `TLS.OVL` at once, and says so if it can't. Under it, **Check
+  certificates on the DSP**: the Falcon's DSP checks GitHub's
+  certificates and does the key exchange (else the 68030 does it all).
+
+**Options > Write a log** writes what EUpdate does to `EUPDATE.LOG`, in
+its folder; the token never goes into it.
 
 **Options > Font** chooses the font of the lists: the system font, or a
 fixed-width GDOS font under NVDI or SpeedoGDOS.
