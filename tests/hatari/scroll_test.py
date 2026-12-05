@@ -149,6 +149,41 @@ def busy(path, idle):
     return a.tobytes() != b.tobytes()
 
 
+def pointer_at(at, before, x, y, reach=64):
+    """the pointer's hotspot in shot at (None: not found): the pieces of
+    what differs from before near x, y joined when 3 pixels apart or less,
+    and of those 7 to 17 wide and 10 to 17 high the nearest; the arrow's
+    hotspot is its tip, the busy bee's (14 wide or more) its middle"""
+    from PIL import ImageChops
+    box = (max(x - reach, 0), max(y - reach, 0), min(x + reach, 640), min(y + reach, SCREEN_H))
+    d = ImageChops.difference(Image.open(at).convert("L").crop(box), Image.open(before).convert("L").crop(box))
+    w, h = d.size
+    px = d.load()
+    on = {(i, j) for j in range(h) for i in range(w) if px[i, j]}
+    best = None
+    while on:
+        todo = [on.pop()]
+        x0 = x1 = todo[0][0]
+        y0 = y1 = todo[0][1]
+        while todo:
+            i, j = todo.pop()
+            x0, x1, y0, y1 = min(x0, i), max(x1, i), min(y0, j), max(y1, j)
+            for di in range(-3, 4):
+                for dj in range(-3, 4):
+                    q = (i + di, j + dj)
+                    if q in on:
+                        on.remove(q)
+                        todo.append(q)
+        bw, bh = x1 - x0 + 1, y1 - y0 + 1
+        if 7 <= bw <= 17 and 10 <= bh <= 17:
+            hot = 8 if bw >= 14 else 0
+            p = (box[0] + x0 + hot, box[1] + y0 + hot)
+            far = abs(p[0] - x) + abs(p[1] - y)
+            if best is None or far < best[0]:
+                best = (far, p)
+    return best and best[1]
+
+
 def main():
     global fails
     shutil.rmtree(work, ignore_errors=True)
@@ -187,25 +222,17 @@ def main():
 
     def aim(where, before):
         """the pointer onto where, as the Atari has it: found on the screen
-        (what differs near where from a shot with it away), and moved by
+        (of what differs within 64 pixels of where from a shot with it
+        away, the blob of a pointer's size nearest where: the status line
+        and the Stop button change too while a job runs), and moved by
         what it is off (a busy machine loses some of the mouse's packets,
         and a press short of an arrow is its track's)"""
-        from PIL import ImageChops
         x, y = where
-        box = (max(x - 24, 0), max(y - 24, 0), min(x + 24, 640), min(y + 24, SCREEN_H))
         for _ in range(4):
-            at = shot("at")
-            d = ImageChops.difference(Image.open(at).convert("L").crop(box),
-                                      Image.open(before).convert("L").crop(box)).getbbox()
-            if not d:
+            spot = pointer_at(shot("at"), before, x, y)
+            if not spot:
                 return
-            w, h = d[2] - d[0], d[3] - d[1]
-            if not (7 <= w <= 17 and 10 <= h <= 17):   # not the pointer's shape: leave it
-                return
-            # the sprite's corner, and its hotspot that far in: the arrow's
-            # (8 to 11 wide) at its tip, the busy bee's (16) at its middle
-            hot = 8 if w >= 14 else 0
-            dx, dy = x - (box[0] + d[0] + hot), y - (box[1] + d[1] + hot)
+            dx, dy = x - spot[0], y - spot[1]
             if abs(dx) <= 2 and abs(dy) <= 2:
                 return
             print("     the pointer %+d,%+d off: moved again" % (-dx, -dy), flush=True)
