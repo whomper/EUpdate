@@ -259,7 +259,12 @@ def main():
         """the list at its top: its up arrow held until it reads so (a busy
         ST scrolls slower than the hold)"""
         for _ in range(4):
-            r.move(*LISTS[name]["up"], secs=0.4)
+            r.move(*REST, secs=0.4)
+            time.sleep(0.5)
+            away = shot(name + "-away")
+            r.move(*LISTS[name]["up"], secs=0.8)
+            time.sleep(0.8)
+            aim(LISTS[name]["up"], away)
             press(5000)
             time.sleep(1.0)
             r.move(*REST, secs=0.4)
