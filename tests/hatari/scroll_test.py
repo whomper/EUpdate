@@ -192,7 +192,7 @@ def main():
         and a press short of an arrow is its track's)"""
         from PIL import ImageChops
         x, y = where
-        box = (max(x - 48, 0), max(y - 48, 0), min(x + 48, 640), min(y + 48, SCREEN_H))
+        box = (max(x - 24, 0), max(y - 24, 0), min(x + 24, 640), min(y + 24, SCREEN_H))
         for _ in range(4):
             at = shot("at")
             d = ImageChops.difference(Image.open(at).convert("L").crop(box),
@@ -200,7 +200,7 @@ def main():
             if not d:
                 return
             w, h = d[2] - d[0], d[3] - d[1]
-            if w > 18 or h > 18:               # more than the pointer changed: leave it
+            if not (7 <= w <= 17 and 10 <= h <= 17):   # not the pointer's shape: leave it
                 return
             # the sprite's corner, and its hotspot that far in: the arrow's
             # (8 to 11 wide) at its tip, the busy bee's (16) at its middle
