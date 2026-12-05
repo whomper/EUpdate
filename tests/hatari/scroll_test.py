@@ -233,22 +233,36 @@ def main():
         what it is off (a busy machine loses some of the mouse's packets,
         and a press short of an arrow is its track's)"""
         x, y = where
-        last = None
-        for _ in range(4):
+        for _ in range(5):
             at = shot("at")
             # further off (a busy Falcon's pointer lost 160 pixels on the way,
             # 5 Dec 2026): the whole screen below the toolbar (its Stop button
             # and the status line change while a job runs)
             spot = pointer_at(at, before, x, y) or pointer_at(at, before, x, y, 700, top=BAND)
-            if not spot or spot == last:       # what didn't follow the move isn't the pointer
-                return
-            last = spot
+            if not spot:
+                return False
             dx, dy = x - spot[0], y - spot[1]
             if abs(dx) <= 2 and abs(dy) <= 2:
-                return
+                return True
             print("     the pointer %+d,%+d off: moved again" % (-dx, -dy), flush=True)
             r.xdo("mousemove_relative", "--", str(dx), str(dy))
-            time.sleep(0.6)
+            time.sleep(1.0)
+        return False
+
+    def place(name, where, before, secs=0.8):
+        """the pointer onto where, seen there: from REST again when it isn't
+        (only a press seen on its target measures the program)"""
+        for i in range(3):
+            if i:
+                print("     the pointer not seen on its target: from the corner again", flush=True)
+                r.move(*REST, secs=0.4)
+                time.sleep(0.8)
+            r.move(*where, secs=secs)
+            time.sleep(0.8)
+            if aim(where, before):
+                return True
+        check(False, "%s: the pointer placed on %d,%d (the rig's own)" % ((name,) + tuple(where)))
+        return False
 
     def moved(name, what, where, act, want, settle=1.5, lossy=False):
         """the list's top before and after act at where, against want (a
@@ -263,9 +277,9 @@ def main():
         a = reader.top(before, name)
         # slowly, and a moment there: Hatari's pointer lags the host's, and
         # a press short of the arrow is the track's, a page (WA_DNPAGE)
-        r.move(*where, secs=0.8)
-        time.sleep(0.8)
-        aim(where, before)
+        if not place(name, where, before):
+            r.move(*REST, secs=0.2)
+            return None
         act()
         time.sleep(1.0)                        # read before the pointer leaves
         r.move(*REST, secs=0.2)
@@ -310,9 +324,8 @@ def main():
             r.move(*REST, secs=0.4)
             time.sleep(0.5)
             away = shot(name + "-away")
-            r.move(*LISTS[name]["up"], secs=0.8)
-            time.sleep(0.8)
-            aim(LISTS[name]["up"], away)
+            if not place(name, LISTS[name]["up"], away):
+                continue
             press(5000)
             time.sleep(1.0)
             r.move(*REST, secs=0.4)
