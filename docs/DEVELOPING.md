@@ -93,9 +93,15 @@ docs/       the user guide (GUIDE.md, the source of EUPDATE.HYP) and pictures
   (unpacked, a rule obeyed, `EUPDATE.INF` written), Get info, a 93-character token typed into
   Settings and reaching the server whole, and the About box. `tests/hatari/screenshots.py` makes the pictures in
   `docs/`.
-- `tests/hatari/st_test.py WORK`: `EUPDATE.PRG` started on an ST (`ST:mono`) says it needs a Falcon
-  or a TT, and Quit brings the desktop back (common's `cpucheck.c`, the program's first code, is built for
-  the 68000).
+- `tests/hatari/st_test.py WORK [MACHINE]`: `EUPDATE.PRG` on an ST (`ST:mono`) through the
+  Gateway's update service (`gate/updategate.py`): the check at the start, a download unpacked
+  with its rule kept, the requests in proxy form, and Quit back to the desktop; on `ST:low`,
+  common's `screen_check` alert.
+- `tests/hatari/scroll_test.py WORK [MACHINE]` (`Falcon-4:16`, `ST:mono` through the Gateway):
+  one click, one step on the Following and Find lists (common's `gem_emu.c`): a click on the
+  down arrow one line, four short clicks half a second apart four, the arrow held 1.5 s several
+  (the count printed), a click on the track one page; on Following again while a check runs.
+  The lines are read off the screen, from the digits in the rows' names.
 - `tests/hatari/appdir_test.py WORK`: EUpdate started by another program (common's
   `tests/appdir` launcher, from a real FAT floppy) and as from the desktop finds its own files in
   its own folder, not the current one (common's `app_dir()`; TOS 1.04 and 4.04 start a program

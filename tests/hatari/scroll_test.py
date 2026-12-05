@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 AERA | Erez Yaary
+"""One click, one step: the window's arrows and track on the Following and
+Find lists (common's gem_emu.c, 5 Dec 2026: TOS 4.04 on a fast Falcon
+repeated a click's scroll every 20 ms, so a click moved two pages).
+
+    scroll_test.py WORK [MACHINE]     (Falcon-4:16, ST:mono through the Gateway)
+
+On each list with nothing running, and on Following's again while a
+check runs (the server answers each repository late, SLOW_MS, so the
+check goes on under the clicks; Find's own bar takes no click during a
+job, as in 2.19): one click on the down arrow moves one line; four short
+clicks (30 to 150 ms, half a second apart) one line each; the arrow held
+for 1.5 s several lines (the AES's repeat, after 250 ms, at most one each
+60 ms); a click on the track one page. The lines moved are read off the
+screen (the rows' pixels, shifted), and printed for each hold: with a
+line a step, the count of WM_ARROWED the program acted on.
+"""
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+from PIL import Image
+import rig
+from rig import K
+from machines import ci_path
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOP = os.path.normpath(os.path.join(HERE, "..", ".."))
+work = os.path.abspath(sys.argv[1])
+spec = sys.argv[2] if len(sys.argv) > 2 else "Falcon-4:16"
+ST = spec.startswith("ST")
+PORT = int(os.environ.get("PORT", "18771"))
+GATE = PORT + 1
+NREPOS = 60
+SHORTS = [int(v) for v in os.environ.get("SHORTS", "30,60,100,150").split(",")]
+fails = 0
+results = []
+
+
+def check(ok, what):
+    global fails
+    fails += not ok
+    print("%s %s" % ("ok  " if ok else "FAIL", what), flush=True)
+
+
+def wait_port(port):
+    import socket
+    for _ in range(100):
+        try:
+            socket.create_connection(("127.0.0.1", port), 0.2).close()
+            return
+        except OSError:
+            time.sleep(0.1)
+
+
+def drive_c():
+    hd = os.path.join(work, "hd")
+    os.makedirs(hd, exist_ok=True)
+    shutil.copy(os.environ.get("PRG", os.path.join(TOP, "binary", "eupdate.prg")), os.path.join(hd, "eupdate.prg"))
+    if not ST:
+        for f in ("tls.ovl", "cacert.pem", "roots.dat"):
+            shutil.copy(os.path.join(TOP, "binary", f), hd)
+    net = ("APIBASE=https://127.0.0.1:%d\r\nGATE=127.0.0.1\r\nGATEPORT=%d\r\n" % (PORT, GATE) if ST
+           else "APIBASE=http://127.0.0.1:%d\r\n" % PORT)
+    with open(os.path.join(hd, "eupdate.inf"), "w", newline="") as f:
+        f.write("[OPTIONS]\r\nNATFEATS=1\r\nCHECK=0\r\nLOG=1\r\n" + net + "FOLDER=C:\\NET\r\n")
+        for i in range(NREPOS):
+            f.write(("[REPO]\r\nREPO=whomper/Digits-0123456789" if i == 0 else "[REPO]\r\nREPO=whomper/Repo%02d" % i) +
+                    "\r\nFOLDER=C:\\NET\\REPO%02d\r\nUNZIP=1\r\n"
+                    "HAVE=v1.%d\r\nHAVEDATE=2026-10-01\r\nLATEST=v1.%d\r\nLATESTDATE=2026-10-20\r\n" % (i, i, i))
+    return hd
+
+
+def certs():
+    def ossl(*a):
+        subprocess.run(["openssl"] + list(a), check=True, capture_output=True, cwd=work)
+    ossl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=EUpdate scroll test CA",
+         "-keyout", "ca.key", "-out", "ca.pem", "-addext", "basicConstraints=critical,CA:TRUE",
+         "-addext", "keyUsage=critical,keyCertSign,cRLSign")
+    ossl("req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=127.0.0.1", "-keyout", "srv.key", "-out", "srv.csr")
+    open(os.path.join(work, "ext.cnf"), "w").write("subjectAltName=IP:127.0.0.1\nbasicConstraints=CA:FALSE\n")
+    ossl("x509", "-req", "-in", "srv.csr", "-CA", "ca.pem", "-CAkey", "ca.key", "-CAcreateserial",
+         "-days", "2", "-out", "srv.pem", "-extfile", "ext.cnf")
+
+
+# where things are, the window full size (from its screenshots): the
+# window's own arrow and track (the Following list's, the AES's) and the
+# Find list's (common's panebar); each list's rows, 16 pixels high, the
+# two digits of a row's name at x, its first row's top at y
+if ST:      # 640x400
+    LISTS = {"Following": dict(up=(628, 64), down=(628, 372), track=(628, 340), x=112, y=116, rows=7, first=0),
+             "Find": dict(up=(606, 262), down=(606, 371), track=(606, 356), x=136, y=None, rows=None, first=3)}
+else:       # 640x480
+    LISTS = {"Following": dict(up=(628, 72), down=(628, 448), track=(628, 420), x=112, y=121, rows=10, first=0),
+             "Find": dict(up=(606, 314), down=(606, 467), track=(606, 452), x=136, y=None, rows=None, first=3)}
+SCREEN_H = 400 if ST else 480
+DIGITS_X = 136         # whomper/Digits-0123456789, the first row: the digits' shapes
+# the menu bar's empty end, straight above the window's arrows: the way
+# there and back crosses no list (a WM_ARROWED goes to the list under the
+# pointer when it is read, common's arrowed.c)
+REST = (628, 8)
+STOP = (548, 59, 594, 77) if ST else (548, 64, 594, 82)
+
+
+def cell(img, x, y):
+    """the 8x16 glyph at x, y as ink or not (a chosen row's inverted)"""
+    bits = tuple(img.getpixel((x + i, y + j)) < 128 for j in range(16) for i in range(8))
+    return tuple(not b for b in bits) if sum(bits) > 64 else bits
+
+
+class Reader:
+    """the number in each row's name (whomper/RepoNN, someone/eftp-NN):
+    which row is at the top of a list"""
+
+    def __init__(self, start):
+        img = Image.open(start).convert("L")
+        y = LISTS["Following"]["y"]
+        self.glyph = {cell(img, DIGITS_X + 8 * d, y): d for d in range(10)}
+
+    def number(self, img, x, y):
+        t, u = self.glyph.get(cell(img, x, y)), self.glyph.get(cell(img, x + 8, y))
+        return None if t is None or u is None else t * 10 + u
+
+    def top(self, path, name):
+        """the index of the list's first row shown (None: unread)"""
+        L = LISTS[name]
+        img = Image.open(path).convert("L")
+        if L["y"] is None:             # Find's first rows: at its top, eftp-00 the fourth
+            for y0 in range(240, SCREEN_H - 16):
+                if self.number(img, L["x"], y0) == 0:
+                    L["y"] = y0 - 16 * L["first"]
+                    break
+            else:
+                return None
+        for k in range(L["rows"] or 6):
+            n = self.number(img, L["x"], L["y"] + 16 * k)
+            if n is not None:
+                return n + L["first"] - k
+        return None
+
+
+def busy(path, idle):
+    """the toolbar's Stop button not as it is with nothing running"""
+    a, b = (Image.open(p).convert("L").crop(STOP) for p in (path, idle))
+    return a.tobytes() != b.tobytes()
+
+
+def main():
+    global fails
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(work)
+    drive_c()
+    env = dict(os.environ, SEARCH_MANY="60", SLOW_MS=os.environ.get("SLOW_MS", "4000"))
+    procs = []
+    if ST:
+        certs()
+        procs.append(subprocess.Popen([sys.executable, os.path.join(TOP, "tests", "server.py"), str(PORT),
+                                       os.path.join(work, "srv.pem"), os.path.join(work, "srv.key")],
+                                      stdout=subprocess.DEVNULL, env=env))
+        glog = open(os.path.join(work, "updategate.log"), "w")
+        procs.append(subprocess.Popen([sys.executable, os.path.join(TOP, "gate", "updategate.py"), "--port", str(GATE),
+                                       "--bind", "127.0.0.1", "--host", "127.0.0.1", "--allow-local",
+                                       "--cafile", os.path.join(work, "ca.pem")],
+                                      stderr=glog, env=dict(os.environ, PYTHONPATH=os.path.join(TOP, "gateway"))))
+        wait_port(GATE)
+    else:
+        procs.append(subprocess.Popen([sys.executable, os.path.join(TOP, "tests", "server.py"), str(PORT)],
+                                      stdout=subprocess.DEVNULL, env=env))
+    wait_port(PORT)
+    m = rig.machine(spec, work)
+    r = rig.Rig(work, m, extra=m.network(), display=os.environ.get("XDISPLAY", ":97"))
+    print("on", m.describe(), flush=True)
+    n = [0]
+
+    def shot(what):
+        n[0] += 1
+        return r.shot("%03d-%s" % (n[0], what), wait=0.3)
+
+    def press(ms):
+        r.xdo("mousedown", "1")
+        time.sleep(ms / 1000)
+        r.xdo("mouseup", "1")
+
+    def aim(where, before):
+        """the pointer onto where, as the Atari has it: found on the screen
+        (what differs near where from a shot with it away), and moved by
+        what it is off (a busy machine loses some of the mouse's packets,
+        and a press short of an arrow is its track's)"""
+        from PIL import ImageChops
+        x, y = where
+        box = (max(x - 48, 0), max(y - 48, 0), min(x + 48, 640), min(y + 48, SCREEN_H))
+        for _ in range(4):
+            at = shot("at")
+            d = ImageChops.difference(Image.open(at).convert("L").crop(box),
+                                      Image.open(before).convert("L").crop(box)).getbbox()
+            if not d:
+                return
+            dx, dy = x - (box[0] + d[0]), y - (box[1] + d[1])
+            if abs(dx) <= 2 and abs(dy) <= 2:
+                return
+            print("     the pointer %+d,%+d off: moved again" % (-dx, -dy), flush=True)
+            r.xdo("mousemove_relative", "--", str(dx), str(dy))
+            time.sleep(0.6)
+
+    def moved(name, what, where, act, want, settle=1.5):
+        """the list's top before and after act at where, against want (a
+        number or a (low, high) range); returns the lines moved"""
+        r.move(*REST, secs=0.2)
+        time.sleep(0.5)
+        before = shot(name + "-before")
+        a = reader.top(before, name)
+        # slowly, and a moment there: Hatari's pointer lags the host's, and
+        # a press short of the arrow is the track's, a page (WA_DNPAGE)
+        r.move(*where, secs=0.8)
+        time.sleep(0.8)
+        aim(where, before)
+        act()
+        time.sleep(1.0)                        # read before the pointer leaves
+        r.move(*REST, secs=0.2)
+        time.sleep(settle)
+        b = reader.top(shot(name + "-after"), name)
+        got = None if a is None or b is None else b - a
+        lo, hi = want if isinstance(want, tuple) else (want, want)
+        check(got is not None and lo <= got <= hi,
+              "%s, %s: %s line(s) (%s)%s" % (name, what, "?" if got is None else got,
+                                            "%d to %d" % want if isinstance(want, tuple) else want,
+                                            "" if got is not None else " the rows unread: %s %s" % (a, b)))
+        results.append((name, what, got))
+        return got
+
+    def series(name, during):
+        L = LISTS[name]
+        # its top: the up arrow held until the list can go no further
+        r.move(*L["up"], secs=0.2)
+        press(5000)
+        time.sleep(1.0)
+        rows = L["rows"]
+        tag = " (a check running)" if during else ""
+        moved(name, "one click on the down arrow" + tag, L["down"], lambda: press(80), 1)
+        moved(name, "four short clicks, 30 to 150 ms, half a second apart" + tag, L["down"],
+              lambda: [(press(ms), time.sleep(0.5), os.environ.get("DIAG") and shot("%s-%dms" % (name, ms)))
+                       for ms in SHORTS], len(SHORTS))
+        held = moved(name, "the arrow held 1.5 s" + tag, L["down"], lambda: press(1500), (3, 22), 2.0)
+        print("     WM_ARROWED acted on while held 1.5 s: %s" % held, flush=True)
+        moved(name, "one click on the track" + tag, L["track"], lambda: press(80), (rows - 2, rows))
+
+    try:
+        time.sleep(float(os.environ.get("BOOT", "50" if ST else "40")))
+        r.move(*REST)
+        idle = shot("start")
+        reader = Reader(idle)
+        check(len(reader.glyph) == 10, "the digits' shapes read off whomper/Digits-0123456789")
+        # Find's list: 63 repositories
+        r.ctrl("f")
+        time.sleep(1.5)
+        r.type("eftp")
+        r.key(K["RETURN"])
+        for _ in range(40):
+            time.sleep(2)
+            if reader.top(shot("found"), "Find") is not None:
+                break
+        f = LISTS["Find"]
+        check(f["y"] is not None, "Find: 63 repositories found, its rows read")
+        f["rows"] = ((370 if ST else 466) - f["y"]) // 16
+        # BUSY_ONLY=1: only the run under a check (a fault's hunt)
+        for during in ((True,) if os.environ.get("BUSY_ONLY") else
+                       (False,) if os.environ.get("IDLE_ONLY") else (False, True)):
+            if during:
+                r.move(*REST)
+                r.move(*LISTS["Following"]["up"])
+                r.move(328, LISTS["Following"]["y"] + 8)
+                r.click()                      # the Following list's,
+                r.ctrl("a")                    # all of it
+                r.ctrl("r")                    # Check for releases: each repository answered late
+                time.sleep(3)
+                check(busy(shot("checking"), idle), "a check of the 60 repositories running")
+            # while a job runs its idle loop takes the AES's messages and the
+            # Stop button alone (ui/main.c's idle(), as in 2.19): the window's
+            # arrows (the Following list's) scroll, Find's own bar takes no
+            # click until the job ends
+            for name in ("Following",) if during else ("Following", "Find"):
+                series(name, during)
+            if during:
+                check(busy(shot("still-checking"), idle), "the check still running at the end")
+        r.ctrl("q")
+        time.sleep(3)
+        check(not os.path.exists(ci_path(os.path.join(work, "hd"), "crash.log")), "no CRASH.LOG")
+    finally:
+        r.stop()
+        m.stop()
+        for p in procs:
+            p.kill()
+    print("%d failed" % fails)
+    sys.exit(fails != 0)
+
+
+if __name__ == "__main__":
+    main()

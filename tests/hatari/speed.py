@@ -141,6 +141,13 @@ def each(con, what, limit, do, times, pace=0.6):
     measure(con, what, limit, 1.0)
 
 
+def hold(r, ms):
+    """the button held down where the pointer is"""
+    r.xdo("mousedown", "1")
+    time.sleep(ms / 1000)
+    r.xdo("mouseup", "1")
+
+
 def main():
     global fails
     shutil.rmtree(work, ignore_errors=True)
@@ -167,6 +174,9 @@ def main():
         time.sleep(1)
         each(con, "a row selected (Down), the list scrolled by it", 50, lambda: r.key(K["DOWN"]), 14)
         each(con, "a line scrolled (the AES's arrow)", 50, lambda: r.click(*ARROW_DOWN), 6)
+        # the AES's repeats while an arrow is held (common's gem_emu.c, 5 Dec
+        # 2026: after 250 ms, one each 60 ms at most), each a line drawn
+        each(con, "an arrow held 1.5 s (the AES's repeats)", 50, lambda: hold(r, 1500), 1)
         r.move(*REST)
         each(con, "a page scrolled (a click in the track)", 150, lambda: r.click(*TRACK), 3, 1.0)
         r.move(*REST)

@@ -35,6 +35,7 @@ import gzip
 import io
 import json
 import os
+import time
 import zipfile
 import ssl
 import sys
@@ -211,12 +212,19 @@ class Handler(BaseHTTPRequestHandler):
         if auth and auth not in ("Bearer good-token", "Bearer " + LONG_TOKEN):
             return self.send(401, {"message": "Bad credentials"})
         p = path.strip("/").split("/")
+        # SLOW_MS=n: a repository's release answered n ms late, so a check
+        # runs on while the rig scrolls (scroll_test.py)
+        if p[0] == "repos" and os.environ.get("SLOW_MS"):
+            time.sleep(int(os.environ["SLOW_MS"]) / 1000)
         if path == "/search/repositories":
             if "q=" not in query or "in%3Aname" not in query and "in:name" not in query:
                 return self.send(422, {"message": "Validation Failed"})
             items = [repo("whomper/EFTP", 12, "FTP for the Atari – FTPS, SFTP"),
                      repo("whomper/EFTP_XL", 3, None), repo("someone/eftp-tools", 0, "x" * 300)]
-            return self.send(200, {"total_count": 3, "incomplete_results": False, "items": items})
+            # SEARCH_MANY=n: n more, a list longer than the pane (scroll_test.py)
+            items += [repo("someone/eftp-%02d" % i, i, "found %d" % i)
+                      for i in range(int(os.environ.get("SEARCH_MANY", "0")))]
+            return self.send(200, {"total_count": len(items), "incomplete_results": False, "items": items})
         if path == "/search/users":
             return self.send(200, {"total_count": 2, "items": [
                 {"login": "whomper", "id": 1, "type": "User", "site_admin": False},
