@@ -194,6 +194,10 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
 - Lifted for one release (3 Dec 2026: every app released with its latest code): 2.19, with the Settings
   rule of 3 Dec 2026 (no page headings, no explanations, no Advanced page; AERA-Atari 980d6ab), the
   AERA Orchestrator's go the same day; maintenance is back on.
+- Lifted for one release (5 Dec 2026: every app released with the scroll fix): 2.20, common's
+  `gem_emu.c` linked last (one click, one step on TOS's own AES and EmuTOS; a held arrow repeats
+  after 250 ms, at most once each 60 ms), its rig `tests/hatari/scroll_test.py`; the AERA
+  Orchestrator's go the same day; maintenance is back on.
 - Speed: a change ships only if no row of the paired run (`make prof`, padded to the shipped
   places by common's `profpad.py`) is slower by more than one tick (AERA-Atari 098183d); a
   change that moves code gets a pad round first (`tools/objpad.py`, `atari/pads.txt` against the
