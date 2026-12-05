@@ -57,6 +57,9 @@ ATARI   := libc tos plat_tos net_tos sting gem tls_ovl crash bigbuf
 UI      := main win draw lists dialogs font about theme \
            dsp_ovl fontsel help av alert dialog field mbar aboutbox iconify clip clipedit dd popup \
            panebar notify aboutline cpucheck hebkey text arrowed tooltip
+# last (common's gem_emu.c, 5 Dec 2026): the AES's repeats of a click on an
+# arrow or track dropped; gem.h gives evnt_multi_ its symbol
+LAST    := gem_emu
 
 OBJDIR  := build
 # the link order (the guidelines' Speed, 13 Nov 2026): the main flows'
@@ -64,7 +67,7 @@ OBJDIR  := build
 # memory (link.ld keeps input order): unzip's CRC and inflate's piece loop
 HOT     := unzip inflate
 OBJS    := $(OBJDIR)/crt0.o $(OBJDIR)/sting_s.o $(OBJDIR)/nf.o $(OBJDIR)/crash_s.o $(OBJDIR)/inflate_fast.o \
-           $(addprefix $(OBJDIR)/,$(addsuffix .o,$(HOT) $(filter-out $(HOT),$(OWN) $(CORE)) $(ATARI) $(UI)))
+           $(addprefix $(OBJDIR)/,$(addsuffix .o,$(HOT) $(filter-out $(HOT),$(OWN) $(CORE)) $(ATARI) $(UI) $(LAST)))
 # the pads (tools/objpad.py): each section at 2.07's place mod the 68030's
 # 256-byte caches, a pad object before each object it moves (17 Nov 2026,
 # 2.08); atari/pads.txt made by "objpad.py step" against v2.07's map, the
