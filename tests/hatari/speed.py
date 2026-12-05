@@ -31,7 +31,7 @@ work = os.path.abspath(sys.argv[1])
 spec = sys.argv[2] if len(sys.argv) > 2 else ERZ_MACHINE
 if spec == ERZ_MACHINE:
     os.environ.update(erz_env())
-NREPOS = 40
+NREPOS = int(os.environ.get("NREPOS", "40"))   # another number moves the start against the 5 ms clock
 fails = 0
 results = []
 
