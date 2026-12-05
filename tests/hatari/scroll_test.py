@@ -155,7 +155,7 @@ def pointer_at(at, before, x, y, reach=64, top=0):
     what differs from before near x, y joined when 3 pixels apart or less,
     and of those 7 to 17 wide and 10 to 17 high the nearest; the arrow's
     hotspot is its tip, the busy bee's (14 wide or more) its middle; none
-    above top"""
+    above top; one cut by the screen's foot taken (a busy ST's drifts there)"""
     from PIL import ImageChops
     box = (max(x - reach, 0), max(y - reach, 0), min(x + reach, 640), min(y + reach, SCREEN_H))
     d = ImageChops.difference(Image.open(at).convert("L").crop(box), Image.open(before).convert("L").crop(box))
@@ -177,7 +177,8 @@ def pointer_at(at, before, x, y, reach=64, top=0):
                         on.remove(q)
                         todo.append(q)
         bw, bh = x1 - x0 + 1, y1 - y0 + 1
-        if 7 <= bw <= 17 and 10 <= bh <= 17:
+        cut = box[1] + y1 >= SCREEN_H - 1      # gone off the screen's foot: its top is whole
+        if 7 <= bw <= 17 and (10 <= bh <= 17 or cut and bh >= 3):
             hot = 8 if bw >= 14 else 0
             p = (box[0] + x0 + hot, box[1] + y0 + hot)
             far = abs(p[0] - x) + abs(p[1] - y)
