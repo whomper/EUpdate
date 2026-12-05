@@ -240,10 +240,7 @@ def main():
 
     def series(name, during):
         L = LISTS[name]
-        # its top: the up arrow held until the list can go no further
-        r.move(*L["up"], secs=0.2)
-        press(5000)
-        time.sleep(1.0)
+        to_top(name)
         rows = L["rows"]
         tag = " (a check running)" if during else ""
         moved(name, "one click on the down arrow" + tag, L["down"], lambda: press(80), 1)
@@ -254,11 +251,22 @@ def main():
         print("     WM_ARROWED acted on while held 1.5 s: %s" % held, flush=True)
         moved(name, "one click on the track" + tag, L["track"], lambda: press(80), (rows - 2, rows))
         if name == "Find":                     # its own bar's slider, from the top, 30 pixels down
-            r.move(*L["up"], secs=0.2)
-            press(5000)
-            time.sleep(1.0)
+            to_top(name)
             moved(name, "its slider dragged 30 pixels down" + tag, (L["up"][0], L["up"][1] + 20), drag, (3, 40))
 
+
+    def to_top(name):
+        """the list at its top: its up arrow held until it reads so (a busy
+        ST scrolls slower than the hold)"""
+        for _ in range(4):
+            r.move(*LISTS[name]["up"], secs=0.4)
+            press(5000)
+            time.sleep(1.0)
+            r.move(*REST, secs=0.4)
+            time.sleep(0.5)
+            if reader.top(shot(name + "-top"), name) == 0:
+                return
+        check(False, "%s: back at its top" % name)
 
     def drag():
         r.xdo("mousedown", "1")
