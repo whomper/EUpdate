@@ -100,7 +100,10 @@ docs/       the user guide (GUIDE.md, the source of EUPDATE.HYP) and pictures
 - `tests/hatari/scroll_test.py WORK [MACHINE]` (`Falcon-4:16`, `ST:mono` through the Gateway):
   one click, one step on the Following and Find lists (common's `gem_emu.c`): a click on the
   down arrow one line, four short clicks half a second apart four, the arrow held 1.5 s several
-  (the count printed), a click on the track one page; on Following again while a check runs.
+  (the count printed), a click on the track one page, Find's slider dragged; on both again
+  while a check runs (Find's bar then through `idle()`'s `win_job_press`). On an ST, a short
+  click on Find's arrow during a check that moves nothing is marked `known`, not FAIL: TOS 1.04's
+  AES drops a press that begins and ends while EUpdate is busy with a reply.
   The lines are read off the screen, from the digits in the rows' names.
 - `tests/hatari/appdir_test.py WORK`: EUpdate started by another program (common's
   `tests/appdir` launcher, from a real FAT floppy) and as from the desktop finds its own files in

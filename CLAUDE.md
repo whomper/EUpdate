@@ -198,6 +198,10 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   `gem_emu.c` linked last (one click, one step on TOS's own AES and EmuTOS; a held arrow repeats
   after 250 ms, at most once each 60 ms), its rig `tests/hatari/scroll_test.py`; the AERA
   Orchestrator's go the same day; maintenance is back on.
+- For the next release (decided 5 Dec 2026): Find's scroll bar works while a check or a download
+  runs, as Following's does (`win_job_press` from `idle()`); rig: `scroll_test.py`. Its notes' Known
+  line: on an 8 MHz ST during a check, a short click on Find's arrow can be lost (TOS 1.04's AES
+  drops a press shorter than EUpdate's busy stretch); holds, the track and the slider work.
 - Speed: a change ships only if no row of the paired run (`make prof`, padded to the shipped
   places by common's `profpad.py`) is slower by more than one tick (AERA-Atari 098183d); a
   change that moves code gets a pad round first (`tools/objpad.py`, `atari/pads.txt` against the

@@ -149,11 +149,12 @@ def busy(path, idle):
     return a.tobytes() != b.tobytes()
 
 
-def pointer_at(at, before, x, y, reach=64):
+def pointer_at(at, before, x, y, reach=64, not_at=None):
     """the pointer's hotspot in shot at (None: not found): the pieces of
     what differs from before near x, y joined when 3 pixels apart or less,
     and of those 7 to 17 wide and 10 to 17 high the nearest; the arrow's
-    hotspot is its tip, the busy bee's (14 wide or more) its middle"""
+    hotspot is its tip, the busy bee's (14 wide or more) its middle; none
+    within 24 of not_at"""
     from PIL import ImageChops
     box = (max(x - reach, 0), max(y - reach, 0), min(x + reach, 640), min(y + reach, SCREEN_H))
     d = ImageChops.difference(Image.open(at).convert("L").crop(box), Image.open(before).convert("L").crop(box))
@@ -179,6 +180,8 @@ def pointer_at(at, before, x, y, reach=64):
             hot = 8 if bw >= 14 else 0
             p = (box[0] + x0 + hot, box[1] + y0 + hot)
             far = abs(p[0] - x) + abs(p[1] - y)
+            if not_at and abs(p[0] - not_at[0]) + abs(p[1] - not_at[1]) < 24:
+                continue
             if best is None or far < best[0]:
                 best = (far, p)
     return best and best[1]
@@ -229,7 +232,10 @@ def main():
         and a press short of an arrow is its track's)"""
         x, y = where
         for _ in range(4):
-            spot = pointer_at(shot("at"), before, x, y)
+            at = shot("at")
+            # further off (a busy Falcon's pointer lost 160 pixels on the way,
+            # 5 Dec 2026): the whole screen, but not where it rested before
+            spot = pointer_at(at, before, x, y) or pointer_at(at, before, x, y, 700, REST)
             if not spot:
                 return
             dx, dy = x - spot[0], y - spot[1]
@@ -239,9 +245,13 @@ def main():
             r.xdo("mousemove_relative", "--", str(dx), str(dy))
             time.sleep(0.6)
 
-    def moved(name, what, where, act, want, settle=1.5):
+    def moved(name, what, where, act, want, settle=1.5, lossy=False):
         """the list's top before and after act at where, against want (a
-        number or a (low, high) range); returns the lines moved"""
+        number or a (low, high) range); returns the lines moved. lossy: on
+        an ST while a check runs, fewer lines than clicks is known, not a
+        fault (TOS 1.04's AES drops a press that begins and ends while
+        EUpdate is busy reading a reply, 50 to 150 ms on an 8 MHz ST; the
+        release notes' Known line, decided 5 Dec 2026)"""
         r.move(*REST, secs=0.2)
         time.sleep(0.5)
         before = shot(name + "-before")
@@ -258,6 +268,11 @@ def main():
         b = reader.top(shot(name + "-after"), name)
         got = None if a is None or b is None else b - a
         lo, hi = want if isinstance(want, tuple) else (want, want)
+        if lossy and ST and got is not None and 0 <= got < lo:
+            print("known %s, %s: %d line(s) (%s): TOS 1.04 drops a press shorter than a busy stretch"
+                  % (name, what, got, want), flush=True)
+            results.append((name, what, got))
+            return got
         check(got is not None and lo <= got <= hi,
               "%s, %s: %s line(s) (%s)%s" % (name, what, "?" if got is None else got,
                                             "%d to %d" % want if isinstance(want, tuple) else want,
@@ -270,10 +285,11 @@ def main():
         to_top(name)
         rows = L["rows"]
         tag = " (a check running)" if during else ""
-        moved(name, "one click on the down arrow" + tag, L["down"], lambda: press(80), 1)
+        lossy = during and name == "Find"      # its own bar: idle()'s press, not the AES's message
+        moved(name, "one click on the down arrow" + tag, L["down"], lambda: press(80), 1, lossy=lossy)
         moved(name, "four short clicks, 30 to 150 ms, half a second apart" + tag, L["down"],
               lambda: [(press(ms), time.sleep(0.5), os.environ.get("DIAG") and shot("%s-%dms" % (name, ms)))
-                       for ms in SHORTS], len(SHORTS))
+                       for ms in SHORTS], len(SHORTS), lossy=lossy)
         held = moved(name, "the arrow held 1.5 s" + tag, L["down"], lambda: press(1500), (3, 22), 2.0)
         print("     WM_ARROWED acted on while held 1.5 s: %s" % held, flush=True)
         moved(name, "one click on the track" + tag, L["track"], lambda: press(80), (rows - 2, rows))
