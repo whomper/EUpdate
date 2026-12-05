@@ -103,6 +103,7 @@ DIGITS_X = 136         # whomper/Digits-0123456789, the first row: the digits' s
 # there and back crosses no list (a WM_ARROWED goes to the list under the
 # pointer when it is read, common's arrowed.c)
 REST = (628, 8)
+BAND = 90 if ST else 100                # below the toolbar and the status line
 STOP = (548, 59, 594, 77) if ST else (548, 64, 594, 82)
 
 
@@ -149,12 +150,12 @@ def busy(path, idle):
     return a.tobytes() != b.tobytes()
 
 
-def pointer_at(at, before, x, y, reach=64, not_at=None):
+def pointer_at(at, before, x, y, reach=64, top=0):
     """the pointer's hotspot in shot at (None: not found): the pieces of
     what differs from before near x, y joined when 3 pixels apart or less,
     and of those 7 to 17 wide and 10 to 17 high the nearest; the arrow's
     hotspot is its tip, the busy bee's (14 wide or more) its middle; none
-    within 24 of not_at"""
+    above top"""
     from PIL import ImageChops
     box = (max(x - reach, 0), max(y - reach, 0), min(x + reach, 640), min(y + reach, SCREEN_H))
     d = ImageChops.difference(Image.open(at).convert("L").crop(box), Image.open(before).convert("L").crop(box))
@@ -180,7 +181,7 @@ def pointer_at(at, before, x, y, reach=64, not_at=None):
             hot = 8 if bw >= 14 else 0
             p = (box[0] + x0 + hot, box[1] + y0 + hot)
             far = abs(p[0] - x) + abs(p[1] - y)
-            if not_at and abs(p[0] - not_at[0]) + abs(p[1] - not_at[1]) < 24:
+            if p[1] < top:
                 continue
             if best is None or far < best[0]:
                 best = (far, p)
@@ -231,13 +232,16 @@ def main():
         what it is off (a busy machine loses some of the mouse's packets,
         and a press short of an arrow is its track's)"""
         x, y = where
+        last = None
         for _ in range(4):
             at = shot("at")
             # further off (a busy Falcon's pointer lost 160 pixels on the way,
-            # 5 Dec 2026): the whole screen, but not where it rested before
-            spot = pointer_at(at, before, x, y) or pointer_at(at, before, x, y, 700, REST)
-            if not spot:
+            # 5 Dec 2026): the whole screen below the toolbar (its Stop button
+            # and the status line change while a job runs)
+            spot = pointer_at(at, before, x, y) or pointer_at(at, before, x, y, 700, top=BAND)
+            if not spot or spot == last:       # what didn't follow the move isn't the pointer
                 return
+            last = spot
             dx, dy = x - spot[0], y - spot[1]
             if abs(dx) <= 2 and abs(dy) <= 2:
                 return
