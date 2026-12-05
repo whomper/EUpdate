@@ -264,27 +264,42 @@ def main():
         check(False, "%s: the pointer placed on %d,%d (the rig's own)" % ((name,) + tuple(where)))
         return False
 
-    def moved(name, what, where, act, want, settle=1.5, lossy=False):
+    def moved(name, what, where, act, want, settle=1.5, lossy=False, end_off=(0, 0), reset=None):
         """the list's top before and after act at where, against want (a
         number or a (low, high) range); returns the lines moved. lossy: on
         an ST while a check runs, fewer lines than clicks is known, not a
         fault (TOS 1.04's AES drops a press that begins and ends while
         EUpdate is busy reading a reply, 50 to 150 ms on an 8 MHz ST; the
-        release notes' Known line, decided 5 Dec 2026)"""
-        r.move(*REST, secs=0.2)
-        time.sleep(0.5)
-        before = shot(name + "-before")
-        a = reader.top(before, name)
-        # slowly, and a moment there: Hatari's pointer lags the host's, and
-        # a press short of the arrow is the track's, a page (WA_DNPAGE)
-        if not place(name, where, before):
+        release notes' Known line, decided 5 Dec 2026). end_off: where
+        the act leaves the pointer, from where (a drag's); reset: before
+        a second try (the slider back at the top)"""
+        for i in range(3):
+            if i and reset:
+                reset()
             r.move(*REST, secs=0.2)
-            return None
-        act()
-        time.sleep(1.0)                        # read before the pointer leaves
-        r.move(*REST, secs=0.2)
-        time.sleep(settle)
-        b = reader.top(shot(name + "-after"), name)
+            time.sleep(0.5)
+            before = shot(name + "-before")
+            a = reader.top(before, name)
+            # slowly, and a moment there: Hatari's pointer lags the host's, and
+            # a press short of the arrow is the track's, a page (WA_DNPAGE)
+            if not place(name, where, before):
+                r.move(*REST, secs=0.2)
+                return None
+            act()
+            time.sleep(1.0)                    # read before the pointer leaves
+            done = shot(name + "-done")
+            r.move(*REST, secs=0.2)
+            time.sleep(settle)
+            after = shot(name + "-after")
+            b = reader.top(after, name)
+            # still where it was pressed (against the shot without it): a busy
+            # machine's late packets can carry it off during the act, and a
+            # press then isn't the one measured
+            end = (where[0] + end_off[0], where[1] + end_off[1])
+            spot = pointer_at(done, after, end[0], end[1], 24)
+            if spot and abs(spot[0] - end[0]) <= 3 and abs(spot[1] - end[1]) <= 3:
+                break
+            print("     the pointer off its target after the act (%s): again" % (spot,), flush=True)
         got = None if a is None or b is None else b - a
         lo, hi = want if isinstance(want, tuple) else (want, want)
         if lossy and ST and got is not None and 0 <= got < lo:
@@ -314,7 +329,8 @@ def main():
         moved(name, "one click on the track" + tag, L["track"], lambda: press(80), (rows - 2, rows))
         if name == "Find":                     # its own bar's slider, from the top, 30 pixels down
             to_top(name)
-            moved(name, "its slider dragged 30 pixels down" + tag, (L["up"][0], L["up"][1] + 20), drag, (3, 40))
+            moved(name, "its slider dragged 30 pixels down" + tag, (L["up"][0], L["up"][1] + 20), drag, (3, 40),
+                  end_off=(0, 30), reset=lambda: to_top(name))
 
 
     def to_top(name):
