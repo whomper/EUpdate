@@ -63,6 +63,7 @@ void win_message(short *msg);		/* WM_* handling */
 WIN *win_focused(void);			/* the pane with the keyboard */
 void win_focus(WIN *w);
 int  win_mouse(short mx, short my, short button, short clicks, short kstate);
+int  win_job_press(short mx, short my);	/* a press while a job runs: 1 on Stop */
 void win_hover(short mx, short my);
 void win_relayout(void);		/* after a font change */
 void win_lines_changed(WIN *w);		/* total changed: the scroll bar, all lines */

@@ -1245,3 +1245,25 @@ void win_message(short *msg)
 	if (!running)
 		menu_update();
 }
+
+/* a press while a job runs (main.c's idle()): 1 on the Stop button; on a
+   pane's own bar it scrolls the list (the owner's decision of 5 Dec 2026:
+   Find's list scrolls during a check or a download, as the one beside the
+   AES's slider does), the job waiting while the button is held */
+int win_job_press(short mx, short my)
+{
+	short i;
+	GRECT r;
+	if (running && !main_iconified && inside(&but[B_STOP], mx, my))	/* toolbar_stop_hit()'s */
+		return 1;
+	if (main_h <= 0 || main_iconified || wind_find(mx, my) != main_h)
+		return 0;
+	for (i = 0; i < NPANE; i++) {
+		r = sb_rect(panes[i]);
+		if (r.w > 0 && inside(&r, mx, my)) {
+			scrollbar_press(panes[i], mx, my);
+			break;
+		}
+	}
+	return 0;
+}

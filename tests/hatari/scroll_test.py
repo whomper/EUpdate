@@ -7,10 +7,10 @@ repeated a click's scroll every 20 ms, so a click moved two pages).
 
     scroll_test.py WORK [MACHINE]     (Falcon-4:16, ST:mono through the Gateway)
 
-On each list with nothing running, and on Following's again while a
-check runs (the server answers each repository late, SLOW_MS, so the
-check goes on under the clicks; Find's own bar takes no click during a
-job, as in 2.19): one click on the down arrow moves one line; four short
+On each list with nothing running, and again while a check runs (the
+server answers each repository late, SLOW_MS, so the check goes on under
+the clicks; Find's own bar during a job since 5 Dec 2026, its slider
+dragged too): one click on the down arrow moves one line; four short
 clicks (30 to 150 ms, half a second apart) one line each; the arrow held
 for 1.5 s several lines (the AES's repeat, after 250 ms, at most one each
 60 ms); a click on the track one page. The lines moved are read off the
@@ -247,6 +247,21 @@ def main():
         held = moved(name, "the arrow held 1.5 s" + tag, L["down"], lambda: press(1500), (3, 22), 2.0)
         print("     WM_ARROWED acted on while held 1.5 s: %s" % held, flush=True)
         moved(name, "one click on the track" + tag, L["track"], lambda: press(80), (rows - 2, rows))
+        if name == "Find":                     # its own bar's slider, from the top, 30 pixels down
+            r.move(*L["up"], secs=0.2)
+            press(5000)
+            time.sleep(1.0)
+            moved(name, "its slider dragged 30 pixels down" + tag, (L["up"][0], L["up"][1] + 20), drag, (3, 40))
+
+
+    def drag():
+        r.xdo("mousedown", "1")
+        time.sleep(0.3)
+        for _ in range(10):
+            r.xdo("mousemove_relative", "0", "3")
+            time.sleep(0.06)
+        time.sleep(0.3)
+        r.xdo("mouseup", "1")
 
     try:
         time.sleep(float(os.environ.get("BOOT", "50" if ST else "40")))
@@ -278,11 +293,10 @@ def main():
                 r.ctrl("r")                    # Check for releases: each repository answered late
                 time.sleep(3)
                 check(busy(shot("checking"), idle), "a check of the 60 repositories running")
-            # while a job runs its idle loop takes the AES's messages and the
-            # Stop button alone (ui/main.c's idle(), as in 2.19): the window's
-            # arrows (the Following list's) scroll, Find's own bar takes no
-            # click until the job ends
-            for name in ("Following",) if during else ("Following", "Find"):
+            # while a job runs, the window's arrows (the Following list's, the
+            # AES's messages) and Find's own bar (ui/main.c's idle(), the
+            # owner's decision of 5 Dec 2026; 2.20 and older: no click taken)
+            for name in ("Following", "Find"):
                 series(name, during)
             if during:
                 check(busy(shot("still-checking"), idle), "the check still running at the end")

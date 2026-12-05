@@ -269,7 +269,7 @@ static void idle(void)
 		if (scan == 0x01 || scan == 0x61)	/* Esc, Undo */
 			conn_stop = 1;
 	}
-	if ((which & MU_BUTTON) && toolbar_stop_hit(ev.mx, ev.my))
+	if ((which & MU_BUTTON) && win_job_press(ev.mx, ev.my))	/* Stop; a list's own bar scrolls it */
 		conn_stop = 1;
 	win_sliders();
 }

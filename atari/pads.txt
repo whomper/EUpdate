@@ -1,11 +1,12 @@
-# written by tools/objpad.py against v2.19's build/eupdate.elf.map: do not edit
-# 23 pads, 3703 bytes
+# written by tools/objpad.py against v2.20's build/eupdate.elf.map: do not edit
+# 24 pads, 3733 bytes
 alert text 198
 conn bss 244
 conn text 94
 dialogs bss 70
 dialogs rodata 238
 dialogs text 70
+draw text 30
 dsp_ovl text 180
 field text 144
 font rodata 252
