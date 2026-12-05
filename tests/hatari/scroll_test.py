@@ -185,7 +185,7 @@ def main():
         time.sleep(ms / 1000)
         r.xdo("mouseup", "1")
 
-    def aim(where, before, hot=(0, 0)):
+    def aim(where, before):
         """the pointer onto where, as the Atari has it: found on the screen
         (what differs near where from a shot with it away), and moved by
         what it is off (a busy machine loses some of the mouse's packets,
@@ -199,9 +199,13 @@ def main():
                                       Image.open(before).convert("L").crop(box)).getbbox()
             if not d:
                 return
+            w, h = d[2] - d[0], d[3] - d[1]
+            if w > 18 or h > 18:               # more than the pointer changed: leave it
+                return
             # the sprite's corner, and its hotspot that far in: the arrow's
-            # at its tip, the busy bee's (a job running) at its middle
-            dx, dy = x - (box[0] + d[0] + hot[0]), y - (box[1] + d[1] + hot[1])
+            # (8 to 11 wide) at its tip, the busy bee's (16) at its middle
+            hot = 8 if w >= 14 else 0
+            dx, dy = x - (box[0] + d[0] + hot), y - (box[1] + d[1] + hot)
             if abs(dx) <= 2 and abs(dy) <= 2:
                 return
             print("     the pointer %+d,%+d off: moved again" % (-dx, -dy), flush=True)
@@ -219,7 +223,7 @@ def main():
         # a press short of the arrow is the track's, a page (WA_DNPAGE)
         r.move(*where, secs=0.8)
         time.sleep(0.8)
-        aim(where, before, (8, 8) if "check running" in what else (0, 0))
+        aim(where, before)
         act()
         time.sleep(1.0)                        # read before the pointer leaves
         r.move(*REST, secs=0.2)
