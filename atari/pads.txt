@@ -1,5 +1,5 @@
 # written by tools/objpad.py against v2.20's build/eupdate.elf.map: do not edit
-# 24 pads, 3733 bytes
+# 25 pads, 3913 bytes
 alert text 198
 conn bss 244
 conn text 94
@@ -16,11 +16,12 @@ hebkey bss 240
 hebkey text 98
 inflate rodata 117
 libc text 250
+notify text 212
 secret rodata 224
 store text 168
 tls_ovl bss 252
 tls_ovl text 140
 tos text 250
-unzip rodata 42
+unzip rodata 10
 win rodata 140
 win text 22

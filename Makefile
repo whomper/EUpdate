@@ -282,7 +282,10 @@ REPLAYSRC := common/tests/fuzz/fuzz_net.c common/tests/fuzz/replay.c
 $(OBJDIR)/replay_%: tests/fuzz/fuzz_%.c $(HOSTSRC) $(HDRS) $(HOSTLIB) $(REPLAYSRC) | $(OBJDIR)
 	$(HOSTCC) $(HOSTCFLAGS) -DFUZZ_NET -Icommon/tests/fuzz -o $@ $< $(HOSTSRC) $(REPLAYSRC) $(HOSTLIB)
 
-test: $(OBJDIR)/unit $(addprefix $(OBJDIR)/replay_,$(FUZZERS))
+# basereg (common's, 6 Dec 2026): no access at (d8,An,An*k), GCC's wrong
+# code, in the 68000 program nor the ColdFire one
+test: $(OBJDIR)/unit $(addprefix $(OBJDIR)/replay_,$(FUZZERS)) binary/eupdate.prg binary/eupdfb.prg
+	python3 common/tools/basereg.py build/eupdate.elf:68000 build/cf/eupdate.elf:cfv4e
 	$(OBJDIR)/unit
 	@for f in $(FUZZERS); do \
 	  $(OBJDIR)/replay_$$f tests/fuzz/seeds/$$f $$(ls -d tests/fuzz/found/$$f 2>/dev/null) || exit 1; \
