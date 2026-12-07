@@ -8,43 +8,58 @@ first log line, 17 Nov 2026). GCC's -m68030 divides by a constant with
 one; the Makefile tunes the objects that had them for the 68020-60
 (TUNE64). Run after each link: a new one names its function here.
 
-It reads the code, not the read-only data after it (the map's
-"*(.rodata .rodata.*)" line, PROGRAM.elf.map), a word at a time: an
-opcode 0x4C00-0x4C7F (not An direct) with an extension word whose size
-bit (0x0400) is set."""
-import bisect
+It reads the code as objdump disassembles it, up to the read-only data
+after it (the map's "*(.rodata .rodata.*)" line, PROGRAM.elf.map): an
+instruction mulul, mulsl, divul or divsl with three operands (objdump's
+Dl,Dh pair; mulul with two and divull/divsll are the 32-bit forms). Not
+a word at a time, as until 7 Dec 2026: an address in the code such as
+jsr 0x24c14 followed by the opcode 0x2400 read as a 64-bit multiply."""
 import re
-import struct
 import subprocess
 import sys
+
+LONG = ("mulul", "mulsl", "divul", "divsl")
+
+
+def operands(s):
+    """the operands of an instruction, split at the commas outside ()"""
+    out, depth, cur = [], 0, ""
+    for ch in s:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and not depth:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    return out + [cur] if cur else out
 
 
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     f = sys.argv[1]
-    b = open(f, "rb").read()
-    hdr = subprocess.run(["m68k-linux-gnu-objdump", "-h", f], capture_output=True, text=True, check=True).stdout
-    m = re.search(r"\.text\s+([0-9a-f]+)\s+([0-9a-f]+)\s+[0-9a-f]+\s+([0-9a-f]+)", hdr)
-    off = int(m.group(3), 16)
     m = re.search(r"\*\(\.rodata \.rodata\.\*\)\s*\n\s*\S*\s+0x([0-9a-f]+)", open(f + ".map").read())
     if not m:
         sys.exit("no64: no read-only data line in %s.map" % f)
     end = int(m.group(1), 16)
-    syms = []
-    for ln in subprocess.run(["m68k-linux-gnu-nm", "-n", f], capture_output=True, text=True).stdout.splitlines():
-        p = ln.split()
-        if len(p) == 3 and p[1] in "tT":
-            syms.append((int(p[0], 16), p[2]))
-    at = [a for a, _ in syms]
-    t = b[off:off + end]
-    found = []
-    for i in range(0, len(t) - 4, 2):
-        op, ext = struct.unpack(">HH", t[i:i + 4])
-        if 0x4C00 <= op <= 0x4C7F and (op & 0x38) != 0x08 and not ext & 0x8000 and not ext & 0x03F8 \
-                and ext & 0x0400:
-            k = bisect.bisect_right(at, i) - 1
-            found.append("%s+%#x" % (syms[k][1], i - syms[k][0]) if k >= 0 else hex(i))
+    dis = subprocess.run(["m68k-linux-gnu-objdump", "-d", "-j", ".text", "--stop-address=%#x" % end, f],
+                         capture_output=True, text=True, check=True).stdout
+    sym, at, found = None, 0, []
+    for ln in dis.splitlines():
+        h = re.match(r"([0-9a-f]+) <([^>]+)>:$", ln)
+        if h:
+            at, sym = int(h.group(1), 16), h.group(2)
+            continue
+        p = ln.split("\t")
+        if len(p) < 3 or not p[0].strip().endswith(":"):
+            continue
+        ins = p[2].split(None, 1)
+        if ins and ins[0] in LONG and len(ins) > 1 and len(operands(ins[1].split("<")[0].strip())) == 3:
+            a = int(p[0].strip()[:-1], 16)
+            found.append("%s+%#x" % (sym, a - at) if sym else hex(a))
     if found:
         print("no64: %d 64-bit multiplies or divides a 68060 and a ColdFire lack: %s (add the object to TUNE64)"
               % (len(found), ", ".join(found[:12])))

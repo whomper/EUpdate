@@ -12,6 +12,7 @@
 #include "charset.h"
 #include "gh.h"
 #include "plat.h"
+#include "conn.h"
 
 char gh_base[64] = "https://api.github.com";
 char gh_token[100];
@@ -597,6 +598,7 @@ int gh_download_mem(const char *full, const GHASSET *a, const char *file, long r
 	SBUF b;
 	TOBUF t;
 	int st, ok = 1;
+	unsigned long t0;
 	*mem = 0;
 	if (!gh_valid_full(full)) {
 		str_copy(err, "not a repository's name", errlen);
@@ -618,10 +620,20 @@ int gh_download_mem(const char *full, const GHASSET *a, const char *file, long r
 	sb_init(&b);
 	file_path(path, sizeof(path), full, a);
 	http_sink(to_buf, &t);
+	t0 = pf_ms();
 	st = ask(path, HTTP_OCTET, &b, a->size >= 0 ? a->size : SOURCEMAX, err, errlen);
+	t0 = pf_ms() - t0;
 	http_sink(0, 0);
 	sb_free(&b);
 	*len = t.n;
+	{
+		/* the download's own rate, apart from the unpacking after it,
+		   for a report of a slow update (7 Dec 2026) */
+		char m[120];
+		snprintf(m, sizeof(m), "%s: %ld bytes in %lu ms, %lu KB/s", a->name, t.n, t0,
+			 t0 ? (unsigned long)t.n * 125UL / 128UL / t0 : 0UL);
+		conn_log("EUPD", " -- ", m, (long)strlen(m));
+	}
 	if (st == 404) {
 		str_copy(err, "the file is gone from GitHub", errlen);
 		ok = 0;
