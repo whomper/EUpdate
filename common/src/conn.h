@@ -72,6 +72,9 @@ void conn_log_flush(void);	/* write out what is still buffered, and close the fi
 /* the event wait's: the log's file closed once a line has waited a second
    (gem.c calls it before each event call, where conn.c is linked) */
 void conn_log_idle(void);
+/* a turn for the rest of the machine now (pf_idle), whatever the slice: http.c's between an answer's head and
+   its body */
+void conn_rest(void);
 /* 1: a job begins, its milestones are written with the buffer (when it
    is full, at an error, or at conn_log_hold(0), which writes it out) */
 void conn_log_hold(int on);

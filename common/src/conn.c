@@ -724,6 +724,11 @@ static void conn_idle(void)
 	idle_at = pf_ms();
 }
 
+void conn_rest(void)
+{
+	conn_idle();
+}
+
 static void conn_turn(void)
 {
 	if (pf_idle && pf_ms() - idle_at >= CONN_SLICE_MS)
