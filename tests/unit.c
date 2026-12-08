@@ -1015,6 +1015,24 @@ static void test_firebee(void)
 	CHECK(up_chosen(&r, &e, which) == 3 && which[0] == 0 && which[1] == 1 && which[2] == 2);
 	up_firebee = 1;
 	CHECK(up_chosen(&r, &e, which) == 1 && which[0] == 3);
+	/* TLS.OVL's 68060 build goes with a program as TLS.OVL does,
+	   whatever the patterns (the guidelines 7.4, 8 Dec 2026), unless a
+	   rule leaves it out */
+	{
+		static const char *const o60[] = { "eupdate.prg", "tls060.ovl", "readme.txt", "tls.ovl" };
+		up_firebee = 0;
+		e = release_of(o60, 4);
+		str_copy(r.files, "eupdate.prg", sizeof(r.files));
+		CHECK(up_chosen(&r, &e, which) == 3 && which[0] == 0 && which[1] == 3 && which[2] == 1);
+		str_copy(r.rule[0].names, "tls060.ovl", sizeof(r.rule[0].names));
+		str_copy(r.rule[0].folder, "-", sizeof(r.rule[0].folder));
+		CHECK(up_chosen(&r, &e, which) == 2 && which[0] == 0 && which[1] == 3);
+		str_copy(r.files, "readme.txt", sizeof(r.files));
+		r.rule[0].names[0] = r.rule[0].folder[0] = 0;
+		CHECK(up_chosen(&r, &e, which) == 1 && which[0] == 2);	/* no program: no TLS */
+		r.files[0] = 0;
+		up_firebee = 1;
+	}
 	/* no FireBee package (theirs, or ours before it): as today, both
 	   machines */
 	e = release_of(old, 5);

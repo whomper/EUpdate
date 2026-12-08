@@ -117,7 +117,7 @@ static int is_program(const char *name)
 
 int up_chosen(const REPO *r, const GHREL *rel, short *which)
 {
-	short i, n = 0, zips = 0, ovl = -1, fb = -1, prog = 0;
+	short i, n = 0, zips = 0, ovl = -1, fb = -1, o60 = -1, prog = 0;
 	int aera = up_aera(r);
 	/* an AERA release with the FireBee's package (the guidelines 7.4,
 	   22 Nov 2026: the package for the running platform, a FireBee
@@ -141,16 +141,21 @@ int up_chosen(const REPO *r, const GHREL *rel, short *which)
 			ovl = i;
 		} else if (!strcasecmp(name, "tlsfb.ovl") && !left_out(r, name)) {
 			fb = i;
+		} else if (!strcasecmp(name, "tls060.ovl") && !left_out(r, name)) {
+			o60 = i;
 		}
 	}
 	/* an AERA program's TLS (the guidelines 7.4) goes with it, whatever
 	   the patterns say: without it the program can't connect; and its
 	   ColdFire build, TLSFB.OVL, which a FireBee loads instead (the
-	   guidelines' "TLSFB.OVL for the FireBee") */
+	   guidelines' "TLSFB.OVL for the FireBee"), and its 68060 build,
+	   TLS060.OVL, which a CT60 loads (the guidelines 7.4, 8 Dec 2026) */
 	if (prog && ovl >= 0)
 		which[n++] = ovl;
 	if (prog && fb >= 0)
 		which[n++] = fb;
+	if (prog && o60 >= 0)
+		which[n++] = o60;
 	return n;
 }
 

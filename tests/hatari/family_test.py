@@ -227,6 +227,13 @@ def main():
                                                                (": not " + " ".join(wrong)) if wrong else ""))
         check(FB == (open(ci_path(hd, "NET/EMAIL/tls.ovl"), "rb").read(len(MARK)) == MARK),
               "EMail's TLS.OVL the %s" % ("FireBee's" if FB else "standard"))
+        o60 = [a for a, repo in (("EMAIL", "EMail"), ("EUPDATE", "EUpdate"))
+               if not os.path.exists(ci_path(hd, "NET/%s/tls060.ovl" % a)) or
+               open(ci_path(hd, "NET/%s/tls060.ovl" % a), "rb").read() !=
+               open(os.path.join(cache, repo, "ref", "tls060.ovl"), "rb").read()]
+        check(len(o60) == 2 if FB else not o60,
+              "TLS060.OVL, the 68060's, %s" % ("not in the FireBee's package" if FB else "unpacked beside TLS.OVL" +
+                                               ((": not in " + " ".join(o60)) if o60 else "")))
         check(FB == (open(ci_path(hd, "NET/EPDF/econvert/econvert.prg"), "rb").read(len(MARK)) == MARK),
               "EPDF's ECONVERT\\ECONVERT.PRG from the zip's folder, the %s" % ("FireBee's" if FB else "standard"))
         check(not os.path.exists(ci_path(hd, "NET/EUPDATE/eupdfb.prg")) and

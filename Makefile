@@ -7,7 +7,8 @@
 #   make            binary/eupdate.prg (68030 code), TLS.OVL beside it (its
 #                   TLS: BearSSL, RSA and the curves on the Falcon's DSP;
 #                   the family's, the guidelines 7.4), TLSFB.OVL (its
-#                   ColdFire build, for a FireBee) and the root
+#                   ColdFire build, for a FireBee), TLS060.OVL (its
+#                   68060 build, for a CT60/CT63) and the root
 #                   certificates, with a stock m68k ELF cross compiler
 #                   (Debian/Ubuntu: apt install gcc-m68k-linux-gnu). No
 #                   MiNTLib: the program is freestanding, on common/'s
@@ -81,7 +82,7 @@ OBJS    := $(foreach o,$(OBJS0),$(if $(filter $(basename $(notdir $(o))),$(PADAT
 HDRS    := $(wildcard src/*.h atari/*.h ui/*.h common/src/*.h common/atari/*.h \
            common/atari/include/*.h common/ui/*.h common/dsp/*.h)
 
-all: binary/eupdate.prg binary/eupdfb.prg binary/tls.ovl binary/tlsfb.ovl binary/roots.dat
+all: binary/eupdate.prg binary/eupdfb.prg binary/tls.ovl binary/tlsfb.ovl binary/tls060.ovl binary/roots.dat
 
 binary/eupdate.prg: $(OBJDIR)/eupdate.elf common/tools/elf2tos.py | binary
 	PRGFLAGS=7 python3 common/tools/elf2tos.py $< $@
@@ -99,6 +100,11 @@ binary/tls.ovl: common/tlsovl/tls.ovl | binary
 # cookie; the guidelines' "TLSFB.OVL for the FireBee", 15 and 17 Nov
 # 2026): copied too, from the same common
 binary/tlsfb.ovl: common/tlsovl/tlsfb.ovl | binary
+	cp $< $@
+# and its 68060 build, which tls_ovl.c loads where _CPU is 60 and _CF_ is
+# not set, else tls.ovl (the guidelines 7.4 and 1.1, 8 Dec 2026,
+# AERA-Atari 093e5bd): copied, from the same common
+binary/tls060.ovl: common/tlsovl/tls060.ovl | binary
 	cp $< $@
 
 # the version: VERSION holds the last release (major.minor), and the
@@ -303,8 +309,8 @@ itest: $(OBJDIR)/eupd-cli
 # one zip for each platform): two zips in
 # dist/, every file and folder in them in lowercase (the guidelines 6.6:
 # MiNT's ext2 tells the cases apart), the icons in icons/:
-# - eupdate-x.y.zip, the Falcon's and the TT's: EUPDATE.PRG and TLS.OVL
-#   (2.15's carried EUPDFB.PRG and TLSFB.OVL too, the bridge, decided 22 Nov
+# - eupdate-x.y.zip, the Falcon's and the TT's: EUPDATE.PRG, TLS.OVL and
+#   TLS060.OVL, the 68060's (from 2.22; 8 Dec 2026) (2.15's carried EUPDFB.PRG and TLSFB.OVL too, the bridge, decided 22 Nov
 #   2026; 2.15 on a FireBee takes the FireBee's zip alone);
 # - eupdate-x.y-firebee.zip, the FireBee's: EUPDATE.PRG the ColdFire build,
 #   and TLS.OVL, TLS.OVL's ColdFire build (common's ColdFire build loads
@@ -314,7 +320,7 @@ ICONS   := icons/eupdate.rsc icons/eupdnv.rsc icons/eupdate.icn icons/eupdmk.icn
 dist: all help binary/defaults.inf
 	rm -rf dist
 	mkdir -p dist/zip/icons
-	cp $(DIST) binary/eupdate.prg binary/tls.ovl dist/zip/
+	cp $(DIST) binary/eupdate.prg binary/tls.ovl binary/tls060.ovl dist/zip/
 	cp $(ICONS) dist/zip/icons/
 	cd dist/zip && zip -q -9 -r ../eupdate-$(VERSION_STR).zip .
 	rm -rf dist/zip

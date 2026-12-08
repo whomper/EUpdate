@@ -30,8 +30,10 @@ FAMILY = {
     "EContact": ("v9.1", [("econtact.acc", 260, 1), ("econtst.acc", 160, 1), ("econtact.prg", 260, 1),
                           ("econtact.hyp", 30, 1), ("econtact.def", 2, 1), ("cacert.pem", 182, 1),
                           ("roots.dat", 52, 0), ("tls.ovl", 138, 1)]),
+    # TLS.OVL's 68060 build beside it, in the standard zip alone (the
+    # guidelines 7.4, 8 Dec 2026)
     "EMail": ("v9.1", [("email.prg", 520, 1), ("emailst.prg", 400, 1), ("email.hyp", 40, 1), ("email.rsc", 5, 1),
-                       ("cacert.pem", 182, 1), ("roots.dat", 52, 0), ("tls.ovl", 138, 1)]),
+                       ("cacert.pem", 182, 1), ("roots.dat", 52, 0), ("tls.ovl", 138, 1), ("tls060.ovl", 152, 1)]),
     # one program and TLS.OVL, no ST edition (the guidelines 7.4)
     "EFTP": ("v9.1", [("eftp.prg", 420, 1), ("eftp.hyp", 30, 1), ("eftp.rsc", 5, 1), ("cacert.pem", 182, 1),
                       ("roots.dat", 52, 0), ("tls.ovl", 138, 1)]),
@@ -46,8 +48,9 @@ FAMILY = {
     "EPDF": ("v9.1", [("epdf.prg", 900, 1), ("epdf.hyp", 30, 1), ("notices.txt", 9, 1),
                       ("econvert/econvert.prg", 815, 1), ("econvert/fonts/sans.ttf", 400, 0)]),
     "EUpdate": ("v9.1", [("eupdate.prg", 230, 1), ("eupdate.hyp", 25, 1), ("eupdate.rsc", 5, 1),
-                         ("cacert.pem", 182, 1), ("roots.dat", 52, 0), ("tls.ovl", 138, 1)]),
+                         ("cacert.pem", 182, 1), ("roots.dat", 52, 0), ("tls.ovl", 138, 1), ("tls060.ovl", 152, 1)]),
 }
+STANDARD_ONLY = ("tls060.ovl",)     # not in the FireBee's package
 
 
 FB_MARK = b"FireBee"    # each file of a FireBee package starts so, for the tests
@@ -86,6 +89,8 @@ def make(cache):
         fz = os.path.join(d, "%s-%s-firebee.zip" % (repo.lower(), tag[1:]))
         with zipfile.ZipFile(fz, "w", zipfile.ZIP_DEFLATED) as zf:
             for name, kb, packs in files:
+                if name in STANDARD_ONLY:
+                    continue
                 zf.writestr(name, FB_MARK + data(rnd, kb, packs),
                             zipfile.ZIP_DEFLATED if packs else zipfile.ZIP_STORED)
         with open(os.path.join(cache, repo, "TAG"), "w") as f:

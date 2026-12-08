@@ -49,6 +49,8 @@ folder of its own, on any drive:
 EUPDATE.PRG   the program
 TLS.OVL       its TLS for a Direct connection, loaded when EUpdate first
               talks to GitHub (an ST through the Gateway needs it not)
+TLS060.OVL    the same, built for a 68060 (CT60, CT63): loaded there
+              instead of TLS.OVL when it is beside EUPDATE.PRG
 EUPDATE.HYP   this guide, for EHypView or ST-Guide (the Help key opens it)
 DEFAULTS.INF  what EUpdate follows on its first start
 CACERT.PEM    the root certificates GitHub's are checked against
@@ -217,7 +219,8 @@ looks after both:
 - `TLS.OVL` goes into the repository's folder with the program, and is
   written again whenever a release brings it. It comes even when
   **Files** names only some of the release's files, as the program can't
-  connect without it; a rule with `-` still leaves it out.
+  connect without it; a rule with `-` still leaves it out. `TLS060.OVL`,
+  its build for a 68060, goes with it in the same way.
 - If one of those ST editions is on your disk beside the program that
   now takes its place (`ECALST.ACC` in `C:\` when `ECAL.ACC` is written
   there), EUpdate removes it once the new program is safely written,

@@ -25,7 +25,8 @@ extern void (*up_replaced)(const REPO *r, const char *old, const char *now);
    error; r->note says what went wrong (or that there is no release) */
 int up_check(REPO *r, GHREL *rel);
 /* rel's files that r takes into its folder: their indices into which[],
-   and how many. TLS.OVL goes with a program, unless a rule leaves it out.
+   and how many. TLS.OVL (and TLSFB.OVL, TLS060.OVL) goes with a program, unless a rule
+   leaves it out.
    A FireBee package (up_fb_package) is the only one on a FireBee */
 int up_chosen(const REPO *r, const GHREL *rel, short *which);
 /* one file downloaded, into r's folder: a zip unpacked when r says so.

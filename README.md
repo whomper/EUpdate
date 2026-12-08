@@ -29,6 +29,7 @@ for an ST, STE, TT or Falcon, `eupdate-x.y-firebee.zip` for the FireBee:
 |---|---|
 | `EUPDATE.PRG` | the program |
 | `TLS.OVL` | its TLS, for a Direct connection (68020 or better) |
+| `TLS060.OVL` | the same TLS built for a 68060 (CT60, CT63), loaded there instead |
 | `CACERT.PEM`, `ROOTS.DAT` | the root certificates |
 | `EUPDATE.HYP` | the user guide; the Help key opens it |
 | `DEFAULTS.INF` | what it follows on its first start |
@@ -52,7 +53,7 @@ plain HTTP. A 68020 or better can use either: TLS on the Atari (a Direct connect
 
 ```sh
 sudo apt install gcc-m68k-linux-gnu python3
-make            # binary/eupdate.prg, tls.ovl, tlsfb.ovl, cacert.pem, roots.dat
+make            # binary/eupdate.prg, tls.ovl, tlsfb.ovl, tls060.ovl, cacert.pem, roots.dat
 make dist       # dist/eupdate-x.y.zip, as on the Releases page
 ```
 

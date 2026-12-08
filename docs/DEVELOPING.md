@@ -18,7 +18,7 @@ and what each test checks. How to use it is in the user guide, [GUIDE.md](GUIDE.
 - **Every file where it belongs:** a release's zip unpacked into the folder; rules for the files
   that go elsewhere (desk accessories to the boot drive's root) or nowhere (the ST edition, on a
   Falcon), suggested from what the release has; long names made 8+3 for TOS; every file written
-  safely, so a reset never leaves half a program. An AERA program's `TLS.OVL` always goes with it,
+  safely, so a reset never leaves half a program. An AERA program's `TLS.OVL` (and `TLS060.OVL`, its 68060 build) always goes with it,
   and a hand-copied ST edition (`ECALST.ACC`) gives way to the one program that replaces it.
 - **TLS on the Atari itself:** TLS 1.2 with BearSSL, the handshake's sums on the Falcon's DSP; no
   gateway. It is the family's `TLS.OVL`, beside the program, loaded when EUpdate first talks to GitHub. A GitHub token is optional, kept encrypted, and goes nowhere but GitHub's API.
@@ -41,7 +41,7 @@ Enterprise server, `APIBASE=` in `EUPDATE.INF`.
 
 ```sh
 sudo apt install gcc-m68k-linux-gnu python3   # Debian/Ubuntu; no MiNTLib needed
-make            # binary/eupdate.prg, tls.ovl and tlsfb.ovl (common's), cacert.pem, roots.dat
+make            # binary/eupdate.prg, tls.ovl, tlsfb.ovl and tls060.ovl (common's), cacert.pem, roots.dat
 make test       # the core on this computer, with AddressSanitizer and UBSan
 make itest      # eupd-cli against a GitHub of the tests' own (tests/server.py), HTTP and TLS
 make fuzz       # the parsers under libFuzzer (clang)

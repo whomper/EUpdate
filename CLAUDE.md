@@ -293,7 +293,8 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   ColdFire code (an illegal instruction at once: AERA-Atari's `common/tests/coldfire` runs
   common's under qemu).
 - **A release** is two zips from `make dist` (the guidelines 7.4): `eupdate-x.y.zip` with
-  `EUPDATE.PRG`, `TLS.OVL` (common's, copied), and `eupdate-x.y-firebee.zip` with the ColdFire
+  `EUPDATE.PRG`, `TLS.OVL` and `TLS060.OVL` (common's, copied; TLS060.OVL, the 68060's, from the
+  release after 2.21: guidelines 7.4 and 1.1, AERA-Atari 093e5bd, 8 Dec 2026), and `eupdate-x.y-firebee.zip` with the ColdFire
   `EUPDATE.PRG` and `TLS.OVL`, both ColdFire builds (TLSFB.OVL in 2.15); the standard one, in 2.15 only, `EUPDFB.PRG` and `TLSFB.OVL` too (the bridge); both with `EUPDATE.HYP`,
   `CACERT.PEM`, `ROOTS.DAT`, `DEFAULTS.INF` and the icon (`icons/`, `make icons`). `DEFAULTS.INF` (24 Oct 2026) is
   what a first start follows, with no `EUPDATE.INF` yet: the AERA programs into `C:\AERA\NAME`,
