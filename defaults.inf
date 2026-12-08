@@ -74,6 +74,16 @@ FOLDER=C:\aera\epdf
 UNZIP=1
 
 [REPO]
+REPO=whomper/EPlay
+
+FOLDER=C:\aera\eplay
+
+UNZIP=1
+
+; the ST edition is left out
+RULE=eplayst.prg;-
+
+[REPO]
 REPO=whomper/EUpdate
 
 FOLDER=.
