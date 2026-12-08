@@ -13,7 +13,9 @@ itself), and the servers STTEST.PRG talks to:
 
 Frames are looked at on the way: TCP data sent again is counted, each way.
 NETDROP=N loses every Nth frame each way; ARPFLUSH=S forgets the Atari's
-address every S seconds (Linux asks again).
+address every S seconds (Linux asks again). DROPDATA=K loses the Kth TCP
+segment with data the Pi's port 8799 sends in each connection (once: a
+loss early in a run, and how the Atari's TCP gets over it).
 """
 import fcntl
 import os
@@ -30,6 +32,7 @@ PI = "192.168.77.10"
 HATARI_PORT, OUR_PORT = 47011, 47012
 
 stats = {"to_atari": 0, "from_atari": 0, "dropped": 0, "resent_by_atari": 0, "resent_to_atari": 0,
+         "out_of_order": 0,
          "ping": ""}
 
 
@@ -48,9 +51,12 @@ def tap_up():
 
 
 class Resent:
-    """TCP data sent again: a segment ending at or before the furthest seen"""
+    """TCP data sent again: a segment ending at or before the furthest seen.
+    One whose bytes weren't all seen before came out of order (counted in
+    stats' out_of_order), not again"""
     def __init__(self):
         self.top = {}
+        self.seen = {}
 
     def see(self, f):
         if len(f) < 54 or f[12:14] != b"\x08\x00" or f[23] != 6:
@@ -67,14 +73,37 @@ class Resent:
         seq = struct.unpack("!I", tcp[4:8])[0]
         end = (seq + n) & 0xffffffff
         top = self.top.get(key)
+        seen = self.seen.setdefault(key, set())
+        if len(seen) > 20000:
+            seen.clear()
         if top is not None and ((top - end) & 0xffffffff) < 0x80000000:
-            return 1
+            if (seq, end) in seen:
+                return 1
+            seen.add((seq, end))
+            stats["out_of_order"] += 1
+            return 0
+        seen.add((seq, end))
         self.top[key] = end
         return 0
 
 
+def data_seg(f):
+    """a TCP segment with data from the Pi's port 8799: its connection, else None"""
+    if len(f) < 54 or f[12:14] != b"\x08\x00" or f[23] != 6:
+        return None
+    ip = f[14:]
+    hl = (ip[0] & 15) * 4
+    tot = struct.unpack("!H", ip[2:4])[0]
+    tcp = ip[hl:tot]
+    if len(tcp) < 20 or tcp[0:2] != b"\x22\x5f" or len(tcp) - (tcp[12] >> 4) * 4 <= 0:
+        return None
+    return tcp[2:4]
+
+
 def bridge(tap, s, drop):
     free = 0.0
+    dropdata = int(os.environ.get("DROPDATA", "0"))
+    conns = {}
     n = [0, 0]
     ra, rl = Resent(), Resent()
     model = ("127.0.0.1", HATARI_PORT)
@@ -95,6 +124,13 @@ def bridge(tap, s, drop):
             if drop and n[1] % drop == 0:
                 stats["dropped"] += 1
                 continue
+            if dropdata:
+                c = data_seg(f)
+                if c is not None:
+                    conns[c] = conns.get(c, 0) + 1
+                    if conns[c] == dropdata:
+                        stats["dropped"] += 1
+                        continue
             stats["resent_to_atari"] += rl.see(f)
             now = time.monotonic()
             if free > now:

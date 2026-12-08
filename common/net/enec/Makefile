@@ -4,6 +4,8 @@
 # and its tests:
 #   make            build/AERANEC.STX
 #   make sttest     build/STTEST.PRG, the STinG client the tests run
+#   make necduplx   build/NECDUPLX.TTP, the duplex in the card's EEPROM
+#                   (necduplx.c); its rig: test/necrig.py
 #   make hatari     Hatari 2.4.1 with the card on its cartridge port
 #   make test STING=DIR ENEC=FILE
 #                   (root) both drivers under real STinG 1.26 in that
@@ -46,6 +48,14 @@ $(B)/crt0.o: $(A)/crt0.S | $(B)
 $(B)/nf.o: $(A)/nf.S | $(B)
 	$(CC) -m68000 -c -o $@ $<
 
+necduplx: $(B)/NECDUPLX.TTP
+$(B)/NECDUPLX.TTP: $(B)/necduplx.elf ../../tools/elf2tos.py
+	python3 ../../tools/elf2tos.py $< $@
+$(B)/necduplx.elf: $(B)/crt0.o $(B)/tos.o $(B)/libc.o $(B)/nf.o $(B)/necduplx.o
+	$(CC) $(LDFLAGS) -Wl,-T,$(A)/link.ld -o $@ $^ -lgcc
+$(B)/necduplx.o: necduplx.c | $(B)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
 hatari:
 	sh hatari/build.sh $(B)/hatari-src
 # STING= the folder sting126.zip (STinG 1.26's release) was unpacked into,
@@ -56,4 +66,4 @@ $(B):
 	mkdir -p $@
 clean:
 	rm -rf $(B)
-.PHONY: all sttest hatari test clean
+.PHONY: all sttest necduplx hatari test clean

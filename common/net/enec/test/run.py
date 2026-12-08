@@ -7,6 +7,7 @@ a TAP interface, hatari/wire.py):
 
     sudo python3 test/run.py [--machine ST|Falcon-4] [--driver enec|aeranec]
                              [--size 4] [--sting DIR] [--enec FILE]
+                             [--halfsw] [--full] [--stx FILE]
 
 Each run boots a floppy: AUTO\\STING.PRG, AUTO\\STTEST.PRG, STING\\ with
 TCP.STX, UDP.STX and the driver, DEFAULT.CFG (MSS 1460, window 5840,
@@ -14,6 +15,12 @@ THREADING 10: Delay 10) and ROUTE.TAB. STinG 1.26's files come from its
 release (sting126.zip; --sting: the folder it was unpacked into), ENEC.STX
 from the EtherNEC release (--enec). STTEST's lines come through NatFeats.
 NETDROP=N and ARPFLUSH=S go to wire.py for the robustness runs.
+--halfsw puts the card on a half-duplex switch port (the model's
+HATARI_ENEC_HALFSW: the wire's time, deferral and collisions), --full the
+card's EEPROM in full duplex (HATARI_ENEC_FUDUP; else half). --stx runs
+another build of AERANEC.STX (an earlier one, for before and after). The last two
+parts tick at 997 Hz on Timer A, as EPlay does, and print the tick's
+longest gap ("ticking").
 """
 import argparse
 import os
@@ -90,6 +97,11 @@ def floppy(path, sting, driver_file, driver_name, sttest, size):
     shutil.rmtree(work)
 
 
+HALFSW = False
+FULL = False
+STX = None
+
+
 def run(machine, driver, hatari, sting, enec, size, timeout=900):
     args, tos = MACHINES[machine]
     tmp = tempfile.mkdtemp()
@@ -97,10 +109,14 @@ def run(machine, driver, hatari, sting, enec, size, timeout=900):
     if driver == "enec":
         floppy(img, sting, enec, "ENEC.STX", os.path.join(ENEC, "build", "STTEST.PRG"), size)
     else:
-        floppy(img, sting, os.path.join(ENEC, "build", "AERANEC.STX"), "AERANEC.STX",
+        floppy(img, sting, STX or os.path.join(ENEC, "build", "AERANEC.STX"), "AERANEC.STX",
                os.path.join(ENEC, "build", "STTEST.PRG"), size)
     env = dict(os.environ, HOME=tmp, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                HATARI_ENEC="%d,%d" % (wire.HATARI_PORT, wire.OUR_PORT))
+    if HALFSW:
+        env["HATARI_ENEC_HALFSW"] = "1"
+    if FULL:
+        env["HATARI_ENEC_FUDUP"] = "1"
     cmd = [hatari, "--confirm-quit", "no", "--natfeats", "yes", "--sound", "off", "--fast-forward", "no",
            "--tos", os.path.join(TOS, tos), "--disk-a", img, "--log-level", "error",
            "--statusbar", "no", "-z", "1"] + args
@@ -140,7 +156,12 @@ def main():
     ap.add_argument("--hatari", default=os.path.join(ENEC, "build", "hatari-src", "hatari", "build", "src", "hatari"))
     ap.add_argument("--sting", required=True)
     ap.add_argument("--enec", required=True)
+    ap.add_argument("--halfsw", action="store_true")
+    ap.add_argument("--full", action="store_true")
+    ap.add_argument("--stx")
     a = ap.parse_args()
+    global HALFSW, FULL, STX
+    HALFSW, FULL, STX = a.halfsw, a.full, a.stx and os.path.abspath(a.stx)
     stats = wire.start(lambda m: print("  wire:", m, flush=True))
     res = {}
     for m in a.machine or ["ST", "Falcon-4"]:
@@ -155,8 +176,11 @@ def main():
     print("== summary")
     for (m, d), (out, delta) in res.items():
         kb = [x.split("KB/s ")[1] for x in out if "KB/s" in x]
-        print("%-9s %-8s KB/s out,in,out,in: %s  resent by the Atari %d, to it %d" %
-              (m, d, ",".join(kb), delta["resent_by_atari"], delta["resent_to_atari"]))
+        print("%-9s %-8s KB/s out,in,out,in: %s, ticking in,out: %s  resent by the Atari %d, to it %d" %
+              (m, d, ",".join(kb[:4]), ",".join(kb[4:]), delta["resent_by_atari"], delta["resent_to_atari"]))
+        for x in out:
+            if "longest gap" in x or "deferred" in x:
+                print("    " + x.split(": ", 1)[-1] if ": enec" not in x else "    " + x)
 
 
 if __name__ == "__main__":
