@@ -66,8 +66,12 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
      cf6a516), on the reference TOS images and NVDI (EmuTOS is no evidence for a release), each named
      by `describe()`, a row that can't run said with why. EUpdate's five (no accessory): the reference
      configuration (Falcon-4:256, TOS 4.04, NVDI); `Falcon-4:16` without NVDI; `ST:mono` through the
-     Gateway (`st_test.py`); `TT:ttmed`; MiNT + XaAES, one variant (`xaaes_test.py`); one boot with
-     NatFeats off folded into one of them. The other rows only when the change touches what they test,
+     Gateway (`st_test.py`); `TT:ttmed`; MiNT + XaAES on a 32-bit screen (decided 8 Dec 2026,
+     AERA-Atari 5ee1613; was `xaaes_test.py` on Hatari's TT): common's `tests/aranym/run.py WORK
+     EUPDATE.PRG --copy TLS.OVL ... --steps "..."` (ARAnyM, a 68040, EmuTOS 1.4, FreeMiNT 1.17.0,
+     XaAES, fVDI at 800x600x32; EmuTOS is this row's exception to the real-TOS rule; `apt install
+     aranym`), and `--depth 16` and `--depth 24` too, for the About box's path past 8 planes in
+     common; one boot with NatFeats off folded into one of them. The other rows only when the change touches what they test,
      the report naming the trigger and the rows left out (where in doubt, the row runs):
      - the FireBee stand-in (`family_test.py FireBee:16`, `firebee_test.py`): the ColdFire build;
      - the network paths (Direct with TLS.OVL and tlsfb.ovl, the Gateway's update service, STinG and
