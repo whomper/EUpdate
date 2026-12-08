@@ -52,8 +52,9 @@ BSSLSRC := $(wildcard $(BSSL)/src/*/*.c)
 HBSSLOBJ = $(patsubst $(BSSL)/src/%.c,$(OBJDIR)/hbssl/%.o,$(BSSLSRC))
 
 # EUpdate's core (src/), and what it takes from common/src
-OWN     := http json gh store unzip update
-CORE    := conn util futil inflate secret charset ctime bidi ovl
+OWN     := json gh store unzip update
+# http: common's since 8 Dec 2026 (the family's HTTP client, from EUpdate's)
+CORE    := http conn util futil inflate secret charset ctime bidi ovl
 ATARI   := libc tos plat_tos net_tos sting gem tls_ovl crash bigbuf
 UI      := main win draw lists dialogs font about theme \
            dsp_ovl fontsel help av alert dialog field mbar aboutbox iconify clip clipedit dd popup \
@@ -215,7 +216,7 @@ HOSTCFLAGS := -O1 -g -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wno-sign-co
               -Wno-format-truncation -Isrc -Icommon/src -I$(BSSL)/inc -fsanitize=address,undefined \
               -fno-sanitize-recover=undefined
 HOSTSRC    := $(addprefix src/,$(addsuffix .c,$(OWN))) \
-              $(addprefix common/src/,$(addsuffix .c,conn tls util futil inflate secret charset ctime)) \
+              $(addprefix common/src/,$(addsuffix .c,http conn tls util futil inflate secret charset ctime)) \
               tests/host/plat_posix.c
 HOSTLIB    := $(OBJDIR)/libbearssl-host.a
 

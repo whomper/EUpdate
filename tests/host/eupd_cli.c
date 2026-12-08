@@ -36,6 +36,7 @@ int main(int argc, char **argv)
 	int c, n, i;
 	long total;
 	pf_init();
+	str_copy(http_user_agent, "EUpdate (host)", sizeof(http_user_agent));
 	str_copy(conn_cacert, "common/certs/CACERT.PEM", sizeof(conn_cacert));
 	while ((c = getopt(argc, argv, "b:c:t:l:g:")) != -1) {
 		if (c == 'b')

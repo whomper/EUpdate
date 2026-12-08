@@ -1107,6 +1107,7 @@ static void test_firebee(void)
 int main(void)
 {
 	pf_init();
+	str_copy(http_user_agent, "EUpdate", sizeof(http_user_agent));
 	test_json();
 	test_http();
 	test_gh();
