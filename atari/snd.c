@@ -651,8 +651,10 @@ static long measure(short pre)
 	   sent no frame for 2 s, until the watchdog's restart put it back
 	   (the hub, 5 Nov 2026, on the owner's TOS; EmuTOS didn't show it) */
 	Supexec(snd_put_regs);
-	if (m_t > 0)
-		return (long)((long long)m_n * TA_HZ / m_t);
+	if (m_t > 0)	/* (m_n * TA_HZ / m_t in 32 bits: a long long divide is
+			   libgcc's 68020 __divdi3, an illegal instruction on a 68000;
+			   the remainder < m_t times TA_HZ fits) */
+		return m_n / m_t * TA_HZ + m_n % m_t * TA_HZ / m_t;
 	return m_t < 0 ? m_n * 1000 / -m_t : 0;
 }
 
@@ -718,9 +720,16 @@ long snd_ext_measure(void)
 
 /* the sound stopped and the matrix put back from supervisor mode, no
    XBIOS (term.c: EPlay ending however it ends) */
+static char dma_found;		/* snd_init found the DMA's registers: snd_term may touch them */
+
 void snd_term(void)
 {
 	XBV(snd_xb_term());
+	/* (only where snd_init found the DMA: a plain ST hasn't its registers,
+	   and a program's end ran here after its "needs DMA sound" alert, a
+	   bus error at $FFFF8901; 6 Dec 2026) */
+	if (!dma_found)
+		return;
 	*(volatile unsigned char *)0xffff8901L = 0;	/* the DMA's play off */
 	if (snd_dma8)
 		return;
@@ -755,6 +764,7 @@ int snd_init(const char **why)
 			return 0;
 		}
 		snd_dma8 = 1;
+		dma_found = 1;
 		/* a 68020 or better interpolates (a TT); the 68000 takes the
 		   nearest sample. A TT's DMA has no 6,258 Hz */
 		snd_dma8_interp = get_cookie(0x5F435055L) >= 20;	/* '_CPU' */
@@ -766,6 +776,7 @@ int snd_init(const char **why)
 	/* the sound system only while the program plays (snd_take, snd_give: a
 	   tester, 9 Nov 2026, found it held while nothing played, so no other
 	   player could have it): taken now for the clock's measure, given back */
+	dma_found = 1;
 	if (snd_take())		/* (it measures the clock, once) */
 		snd_give();
 	return 1;
@@ -782,7 +793,10 @@ int snd_take(void)
 		return 0;
 	locked = 1;
 	Supexec(keep_regs);
-	if (!ext_measured) {		/* (another program had it at the start) */
+	if (!ext_measured && snd_ext_use) {
+		/* (another program had it at the start; not with snd_ext_use 0:
+		   the 220 ms of the measure, Timer A counting, spared at a
+		   program's start, EVideo's 125 ms grown to 430 on a Falcon) */
 		Supexec(read_gpio);
 		snd_ext_rate = snd_ext_measure();
 		ext_measured = 1;
@@ -1156,6 +1170,10 @@ void snd_update(void)
 	if (played + d > written) {	/* past what was written: it played old sound */
 		if (!snd_underruns++)
 			snd_first_under = played;
+		if (snd_raw)
+			snd_silent += played + d - written;	/* (not the program's sound: counted
+								   as silence, a clock of the sound
+								   played holds there, EVideo's) */
 		written = played + d;
 		wpos = p;
 	}

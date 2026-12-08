@@ -8,6 +8,15 @@
  * turns it on, then: TCP from here, TCP to here, UDP echo, and the
  * driver's own count of its time where it has one ('AT'). Every line goes
  * to the emulator's console (NatFeats) and the screen.
+ *
+ * Then TCP in and out again with a tick on MFP Timer A at 997 Hz, as EPlay
+ * keeps its sound fed: each tick's start is timed two ways. By the card's
+ * model in Hatari (a read of the card's register $1E, which the model
+ * times in the emulated machine's cycles; a read of $1D makes it print
+ * the longest gap since the last), and by the clock EPlay reads (the
+ * 200 Hz count and Timer C's, with its pending bit): what EPlay's log
+ * would call "the tick's longest gap". The driver's own record of how
+ * long it held interrupts off ('AH', AERANEC 01.06 on) is printed beside.
  */
 #include <string.h>
 #include "tos.h"
@@ -194,6 +203,151 @@ static void at_say(const char *what, u32 ticks)
 
 static char buf[4096];
 
+/* ---- the tick: MFP Timer A, 2457600 / 16 / 154 = 997 Hz, at level 5 inside
+   as EPlay's (its feed.c and play.c's fine_now) ---- */
+#define MFP(o)	(*(volatile unsigned char *)(0xfffffa00L + (o)))
+#define TA_VEC	(*(void * volatile *)0x134L)
+#define HZ200V	(*(volatile u32 *)0x4baL)
+void tick_isr(void);
+__asm__(
+"	.text\n"
+"	.globl	tick_isr\n"
+"tick_isr:\n"
+"	movem.l	%d0-%d2/%a0-%a1,-(%sp)\n"
+"	move.w	#0x2500,%sr\n"
+"	jsr	tick_c\n"
+"	movem.l	(%sp)+,%d0-%d2/%a0-%a1\n"
+"	move.b	#0xdf,0xfffffa0f\n"		/* Timer A's in-service bit cleared */
+"	rte\n");
+static volatile u32 tk_last, tk_gap, tk_n;
+static volatile short tk_on;
+static void *tk_old;
+static unsigned char tk_cr, tk_ier, tk_imr;
+
+#pragma GCC diagnostic ignored "-Warray-bounds"	/* fixed hardware addresses */
+static u32 fine_now(void)
+{
+	u32 h, h2;
+	unsigned c, c2, p;
+	do {
+		h = HZ200V;
+		c = MFP(0x23);
+		p = MFP(0x0d) & 0x20;
+		c2 = MFP(0x23);
+		h2 = HZ200V;
+	} while (h != h2 || c2 > c);
+	if (p)
+		h++;
+	return h * 192 + (192 - (c ? c : 192));
+}
+
+void tick_c(void);
+void tick_c(void)
+{
+	u32 t;
+	(void)*(volatile unsigned char *)(0xfa0000L + 0x1e * 512);	/* the model times it */
+	t = fine_now();
+	if (tk_n++ && (long)(t - tk_last) > (long)tk_gap)
+		tk_gap = t - tk_last;
+	tk_last = t;
+}
+
+static long tick_take(void)
+{
+	unsigned short sr;
+	__asm__ volatile("move.w %%sr,%0\n\tori.w #0x0700,%%sr" : "=d"(sr));
+	tk_old = TA_VEC;
+	tk_cr = MFP(0x19);
+	tk_ier = MFP(0x07) & 0x20;
+	tk_imr = MFP(0x13) & 0x20;
+	MFP(0x19) = 0;
+	TA_VEC = (void *)tick_isr;
+	MFP(0x1f) = 154;
+	MFP(0x0b) = (unsigned char)~0x20;
+	MFP(0x07) |= 0x20;
+	MFP(0x13) |= 0x20;
+	MFP(0x19) = 3;				/* delay mode, / 16 */
+	__asm__ volatile("move.w %0,%%sr" : : "d"(sr));
+	return 0;
+}
+
+static long tick_give(void)
+{
+	unsigned short sr;
+	__asm__ volatile("move.w %%sr,%0\n\tori.w #0x0700,%%sr" : "=d"(sr));
+	MFP(0x19) = 0;
+	MFP(0x07) = (unsigned char)((MFP(0x07) & ~0x20) | tk_ier);
+	MFP(0x13) = (unsigned char)((MFP(0x13) & ~0x20) | tk_imr);
+	MFP(0x0b) = (unsigned char)~0x20;
+	TA_VEC = tk_old;
+	MFP(0x19) = tk_cr;
+	__asm__ volatile("move.w %0,%%sr" : : "d"(sr));
+	return 0;
+}
+
+static long tick_report(void)
+{
+	(void)*(volatile unsigned char *)(0xfa0000L + 0x1d * 512);	/* the model's line */
+	return 0;
+}
+
+/* the driver's longest stretch with interrupts held off ('AH', AERANEC 01.06):
+   the longest, in microseconds, and where (1 the timer's hook, 2 receive,
+   3 send), STinG's IPL at its calls (the highest seen), the hook's longest
+   time with Timer C's interrupt held, its work's after TOS's handler and the
+   most frames it took */
+typedef struct { u32 held_us, where, ipl_rx, ipl_tx, hook_us, work_us, frames, spare; } AH;
+
+static void tick_say(const char *what)
+{
+	char *p = line;
+	AH ah;
+	u32 g = tk_gap * 5000UL / 192;
+	strcpy(p, what);
+	p += strlen(p);
+	strcpy(p, ": the tick's longest gap by EPlay's clock ");
+	p = num(p + strlen(p), g / 1000);
+	*p++ = '.';
+	p = num(p, g % 1000 / 100);
+	strcpy(p, " ms, ticks ");
+	p = num(p + strlen(p), tk_n);
+	memset(&ah, 0, sizeof(ah));
+	if (cntrl("EtherNet", (u32)&ah, ('A' << 8) | 'H') == 0) {
+		strcpy(p, "; AERANEC: the longest time with interrupts held off ");
+		p = num(p + strlen(p), ah.held_us);
+		strcpy(p, " us (");
+		p = num(p + strlen(p), ah.where);
+		strcpy(p, "), STinG's IPL at receive ");
+		p = num(p + strlen(p), ah.ipl_rx);
+		strcpy(p, ", at send ");
+		p = num(p + strlen(p), ah.ipl_tx);
+		strcpy(p, ", the timer's hook at most ");
+		p = num(p + strlen(p), ah.hook_us);
+		strcpy(p, " us, its work after TOS's ");
+		p = num(p + strlen(p), ah.work_us);
+		strcpy(p, " us (");
+		p = num(p + strlen(p), ah.frames);
+		strcpy(p, " frames at most)");
+	}
+	say(line);
+	Supexec(tick_report);
+}
+
+static void tick_on(void)
+{
+	tk_gap = tk_n = 0;
+	Supexec(tick_take);
+	Supexec(tick_report);	/* (the model's count from here) */
+	tk_on = 1;
+}
+
+static void tick_off(const char *what)
+{
+	Supexec(tick_give);
+	tk_on = 0;
+	tick_say(what);
+}
+
 static u32 kbs(u32 bytes, u32 ticks)
 {
 	return ticks ? bytes * 200 / 1024 / ticks : 0;
@@ -375,6 +529,17 @@ int main(void)
 	udp_echo(50);
 	tcp_out(what);
 	tcp_in(what);
+	{	/* the driver's record from here: 'AH' with an argument of 0 clears it */
+		AH ah;
+		cntrl("EtherNet", 0, ('A' << 8) | 'H');
+		(void)ah;
+	}
+	tick_on();
+	tcp_in(what);
+	tick_off("ticking, TCP in");
+	tick_on();
+	tcp_out(what);
+	tick_off("ticking, TCP out");
 	say("STTEST done");
 	for (;;)
 		;
