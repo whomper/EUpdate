@@ -73,8 +73,8 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
      aranym`), and `--depth 16` and `--depth 24` too, for the About box's path past 8 planes in
      common. A bus error under MiNT is only an XaAES alert, in no log (common 915b6cd), so a pass
      needs the clean quit: EUpdate logs it to `EUPDATE.LOG`, not NatFeats, so with an INF of
-     `LOG=1` in `--copy` the run's `WORK/out/EUPDATE.LOG` must say `quit: out of the AES` (as
-     `xaaes_test.py` checked); one boot with NatFeats off folded into one of them. The other rows only when the change touches what they test,
+     `LOG=1` in `--copy`, `--expect-in EUPDATE.LOG "quit: out of the AES"` (common 64b52ee; before
+     that sync, the same check by hand on `WORK/out/EUPDATE.LOG`, as `xaaes_test.py` made); one boot with NatFeats off folded into one of them. The other rows only when the change touches what they test,
      the report naming the trigger and the rows left out (where in doubt, the row runs):
      - the FireBee stand-in (`family_test.py FireBee:16`, `firebee_test.py`): the ColdFire build;
      - the network paths (Direct with TLS.OVL and tlsfb.ovl, the Gateway's update service, STinG and
