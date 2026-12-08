@@ -477,6 +477,12 @@ static int headers(CONN *c, SBUF *line, HEAD *h, HTTPRESP *rs)
 	}
 }
 
+/* a POST body's length: post_len's bytes, or the text's */
+static long post_size(const HTTPREQ *q)
+{
+	return q->post_len > 0 ? q->post_len : (long)strlen(q->post);
+}
+
 static int is_redirect(int s)
 {
 	return s == 301 || s == 302 || s == 303 || s == 307 || s == 308;
@@ -530,11 +536,14 @@ static int exchange(int k, const URLP *p, const HTTPREQ *q, int post, const char
 		sb_printf(&req, "Range: bytes=%ld-\r\n", q->range_from);
 	if (post)
 		sb_printf(&req, "Content-Type: %s\r\nContent-Length: %ld\r\n", q->ctype ? q->ctype : "application/json",
-			  (long)strlen(q->post));
+			  post_size(q));
 	sb_adds(&req, "\r\n");
-	if (post)
+	/* the body after the head, in the same write when it is a text, on its
+	   own when it is bytes (not copied: a 32 KB piece is some 10 ms of an
+	   8 MHz ST's memory) */
+	if (post && !q->post_len)
 		sb_adds(&req, q->post);	/* (not logged: a sign-in's password) */
-	if (!req.s || !conn_write(c, req.s, req.len)) {
+	if (!req.s || !conn_write(c, req.s, req.len) || (post && q->post_len > 0 && !conn_write(c, q->post, q->post_len))) {
 		*again = req.s && may_again && !conn_stop;	/* the line had gone */
 		goto out;
 	}
@@ -562,6 +571,10 @@ static int exchange(int k, const URLP *p, const HTTPREQ *q, int post, const char
 		goto out;
 	}
 	rs->status = (int)status;
+	/* a turn between the head and the body: the head's lines come a byte at a time (get_line), and with the
+	   body after them in the same slice an answer's tail took a stock Falcon 40-80 ms between event calls,
+	   over a 68030's 50 (EBackup, 8 Dec 2026) */
+	conn_rest();
 	rs->range_first = h->cr_first;
 	rs->range_last = h->cr_last;
 	rs->range_total = h->cr_total;
