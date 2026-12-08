@@ -84,6 +84,13 @@ UNZIP=1
 RULE=eplayst.prg;-
 
 [REPO]
+REPO=whomper/EVideo
+
+FOLDER=C:\aera\evideo
+
+UNZIP=1
+
+[REPO]
 REPO=whomper/EUpdate
 
 FOLDER=.
