@@ -57,7 +57,7 @@ zip on the Releases page. Builds in between are never handed out: to try a chang
 ## Source
 
 ```
-src/        the core, also built for this computer in the tests: HTTP (http.c), a JSON reader
+src/        the core, also built for this computer in the tests, on common's HTTP (http.c): a JSON reader
             (json.c), GitHub's API (gh.c), EUPDATE.INF (store.c), zips (unzip.c), checking and
             updating a repository, its rules and its names (update.c)
 ui/         GEM: the window and its two lists, dialogs, menus, the jobs and the schedule

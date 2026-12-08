@@ -230,14 +230,14 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   7.4: `atari/tls_ovl.c`, `src/ovl.c`, `ui/dsp_ovl.c`; RSA and the curves on the DSP), loaded at
   the first job (`job_begin`), its error in an alert; the host builds keep `src/tls.c`. Without
   one, through the Gateway's update service (`gate/updategate.py`, GATE=, GATEPORT=, 8680):
-  `http.c`'s `http_gate`, plain HTTP in proxy form. In ST low, common's `screen_check` alert.
+  common's `http.c`'s `http_gate`, plain HTTP in proxy form. In ST low, common's `screen_check` alert.
 - **Light:** every file is built with `-ffunction-sections -fdata-sections` and
   linked with `--gc-sections`, so of `common/` only what EUpdate calls is in the program. Don't
   add code nothing calls, nor settings nobody asked for; take what `common/` has before writing
   your own. Results of searches live in the heap (TT RAM), not the BSS.
-- **The core** is `src/` and builds on this computer too (`tests/host/plat_posix.c`):
-  `http.c` (GET, redirects, chunked, gzip, two kept connections; the token only to the API's
-  host and never past a redirect), `json.c` (a pull reader: nothing built in memory), `gh.c`
+- **The core** is `src/` and builds on this computer too (`tests/host/plat_posix.c`), on
+  common's `http.c` (since 8 Dec 2026, EUpdate's own before: GET, redirects, chunked, gzip, two
+  kept connections; the token only to the API's host and never past a redirect), with `json.c` (a pull reader: nothing built in memory), `gh.c`
   (GitHub's REST API), `store.c` (`EUPDATE.INF`: `[OPTIONS]`, then a `[REPO]` part each, the
   token encrypted with `EUPDATE.KEY`), `unzip.c` (stored and deflated, CRC checked, on common's
   `inflate.c`), `update.c` (a check, the files chosen, the **rules** that send files elsewhere or

@@ -15,7 +15,7 @@
 #include "conn.h"
 #include "secret.h"
 #include "../src/plat.h"
-#include "../src/http.h"
+#include "http.h"
 #include "../src/update.h"
 #include "util.h"
 #include "tls.h"
