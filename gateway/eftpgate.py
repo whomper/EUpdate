@@ -610,6 +610,10 @@ private = aeragate.is_private
 class Session(library.LibraryCommands, socketserver.StreamRequestHandler):
     """one Atari's FTP conversation"""
     timeout = 900          # an idle line goes after 15 minutes
+    # each reply at once (TCP_NODELAY): a 150 and the 226 after it are two
+    # writes with nothing from EFTP between them, and with Nagle the 226
+    # waited for the Atari's delayed ACK, about 44 ms a listing or a file
+    disable_nagle_algorithm = True
 
     def setup(self):
         super().setup()
@@ -691,6 +695,8 @@ class Session(library.LibraryCommands, socketserver.StreamRequestHandler):
         return str(getattr(e, "strerror", None) or e)
 
     def path(self, arg):
+        if getattr(self, "libb", None) is not None:
+            return self.lpath(arg)      # (the Library: a name's own spaces kept, 4 Dec 2026)
         p = arg.strip() or "."
         return posixpath.normpath(posixpath.join(self.cwd, p)).replace("//", "/")
 
@@ -1056,8 +1062,11 @@ class Config:
             if getattr(a, "library_password_file", None):
                 with open(a.library_password_file) as f:
                     pw = f.read().strip() or None
+            import word
+            conv = word.Converter(getattr(a, "word_socket", None) or word.SOCKET,
+                                  getattr(a, "word_socket_bg", None) or word.SOCKET_BG)
             self.library = library.Library(a.library, a.state, tools, pw, a.library_other, a.library_cache_mb,
-                                           pdfgate)
+                                           pdfgate, word=conv, log=lambda text: log("the Library: " + text))
 
     def allowed(self, ip):
         return aeragate.client_ok(ip, self.allow)

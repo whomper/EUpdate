@@ -1867,6 +1867,7 @@ class RecordedCodeSession(unittest.TestCase):
                 kind, payload = OTHERS[len(at_latest) % len(OTHERS)]
                 at_latest.append(envelope(kind, payload, len(at_latest)))
             at_latest.append(served(e, len(at_latest)))
+        self.latest_rows = at_latest
 
         be = ClaudeAiBackend.__new__(ClaudeAiBackend)
         be.http, be.org = Http(), "org"
@@ -1902,6 +1903,36 @@ class RecordedCodeSession(unittest.TestCase):
         self.assertLessEqual(calls["latest"], 3)        # a page or few, not the whole session
         self.assertEqual(calls["older"], 0)
         self.assertFalse(hasattr(be, "marks") and be.marks.get("session_r"))   # no place kept
+
+    def test_a_session_followed_after_opening_plays_nothing_old_again(self):
+        """opened newest first, then followed as it works: only what is new
+        comes, though the other address answers from the session's start
+        when given one of the newest-first address's ids (3 Dec 2026: a
+        working session, once open, played its old messages again)"""
+        be, calls = self.backend()
+        older = be._code
+        def code(method, path, body=None, **params):
+            params.pop("after_id", None)        # not honoured: from the start
+            return older(method, path, body, **params)
+        be._code = code
+        be.get_code_session("session_r")
+        for k, text in enumerate(("new step one", "new step two")):
+            seq = len(self.latest_rows)
+            self.latest_rows.append({
+                "created_at": "t", "event_id": "e%d" % seq, "event_type": "assistant", "sequence_num": str(seq),
+                "payload": {"type": "assistant", "uuid": "new%d" % k, "session_id": "s", "parent_tool_use_id": None,
+                            "message": {"role": "assistant", "content": [{"type": "text", "text": text}]}}})
+        self.latest_rows.append({"created_at": "t", "event_id": "end", "event_type": "result",
+                                 "payload": {"type": "result", "uuid": "end", "subtype": "success"}})
+        got = []
+        be.code_stop = None
+        be.follow_code("session_r", got.append, poll=0)
+        self.assertEqual(got, ["new step one\n\nnew step two"])     # one poll, one reply
+        # and nothing new: nothing comes, and nothing old
+        nothing, after = be._code_since("session_r", "end")
+        self.assertEqual((nothing, after), ([], "end"))
+        lost, after = be._code_since("session_r", "an id no longer there")
+        self.assertEqual((lost, after), ([], "end"))
 
     def test_without_that_address_the_older_read_still_gets_there(self):
         be, calls = self.backend(latest=False)
@@ -2276,6 +2307,24 @@ class Attachments(unittest.TestCase):
         s.handle(b"OPEN\tCODE\tsession_a")
         self.assertIn([b"C", b"session_a"], link.lines())
 
+    def test_a_long_chat_sends_its_last_fourteen(self):
+        """14 sent to the Atari, and 20 messages' worth read from claude.ai
+        for a Code session (halved and back again, decided 3 Dec 2026)"""
+        import inspect
+        import claude_bridge
+        from backends import ClaudeAiBackend, DemoBackend
+        self.assertEqual(claude_bridge.HISTORY_MESSAGES, 14)
+        self.assertEqual(inspect.signature(ClaudeAiBackend._code_events).parameters["want"].default, 20)
+        be = DemoBackend()
+        cid = be.list_chats()[0][0]
+        be.get_chat = lambda chat_id: ("Long", [("U" if i % 2 == 0 else "A", "m%02d" % i) for i in range(30)])
+        link = FakeLink()
+        Session(link, be).handle(("OPEN\tCHAT\t%s" % cid).encode())
+        self.assertIn(b"16 earlier messages are not shown.", link.sent)
+        self.assertNotIn(b"m15", link.sent)
+        self.assertIn(b"m16", link.sent)
+        self.assertIn(b"m29", link.sent)
+
     def test_a_chat_coming_in_stops_for_the_next(self):
         """another chat clicked while one comes in: the rest of the first is
         not sent, and the Atari's line is served next (2 Dec 2026)"""
@@ -2450,3 +2499,138 @@ class KeepingUpToDate(unittest.TestCase):
         s._usage_at -= Session.IDLE_CHECK_EVERY
         s.idle()
         self.assertEqual(link.sent, b"")
+
+
+class ChatFiles(unittest.TestCase):
+    """A chat's files, those you attached and those Claude made: an f line
+    each for ClaudeST 2.25 on (a grey line before), saved by SAVE FILE and
+    FETCH FILE (decided 9 Dec 2026)."""
+
+    def open_d2(self, version):
+        link = FakeLink()
+        s = Session(link, DemoBackend())
+        s.handle(b"HELLO\t1\t" + version)
+        link.sent = b""
+        s.handle(b"OPEN\tCHAT\td2")
+        return s, link
+
+    def test_a_new_claudest_gets_the_files_by_id(self):
+        s, link = self.open_d2(b"2.25")
+        files = [l for l in link.lines() if l[0] == b"f"]
+        self.assertEqual([l[2] for l in files],
+                         [b"Attached LOOP.LST", b"File loop_fast.lst", b"File timing.png"])
+        self.assertTrue(all(len(l[1]) <= 39 for l in files))
+        self.assertNotIn(b"Attached LOOP.LST", [l[1] for l in link.lines() if l[0] == b"g"])
+
+    def test_an_older_claudest_sees_them_grey_as_before(self):
+        s, link = self.open_d2(b"2.24")
+        self.assertFalse([l for l in link.lines() if l[0] == b"f"])
+        self.assertIn([b"g", b"Attached LOOP.LST"], link.lines())
+
+    def test_save_and_fetch_a_text_file(self):
+        s, link = self.open_d2(b"2.25")
+        fid = [l for l in link.lines() if l[0] == b"f"][1][1]
+        link.sent = b""
+        s.handle(b"SAVE\tFILE\t" + fid)
+        self.assertEqual(link.lines(), [[b"F", b"LOOP_FAS.LST"]])
+        link.sent = b""
+        s.handle(b"FETCH\tFILE\t" + fid)
+        lines = link.lines()
+        data = bytes.fromhex("".join(l[1].decode() for l in lines if l[0] == b"D"))
+        self.assertEqual(data, b"FOR i%=1 TO 1000\r\n  PLOT i%,100\r\nNEXT i%\r\n")
+        self.assertIn([b"G", str(len(data)).encode()], lines)
+
+    def test_a_binary_file_reaches_the_atari_unchanged(self):
+        s, link = self.open_d2(b"2.25")
+        fid = [l for l in link.lines() if l[0] == b"f"][2][1]
+        link.sent = b""
+        s.handle(b"FETCH\tFILE\t" + fid)
+        data = bytes.fromhex("".join(l[1].decode() for l in link.lines() if l[0] == b"D"))
+        self.assertEqual(data, b"\x89PNG\r\n\x1a\n" + bytes(range(256)))
+
+    def test_an_unknown_file_says_so(self):
+        s, link = self.open_d2(b"2.25")
+        link.sent = b""
+        s.handle(b"SAVE\tFILE\tFnothing")
+        self.assertIn(b"open the chat again", link.sent)
+
+    def test_the_formatter_takes_a_file_line(self):
+        self.assertEqual(format_text("Here:\n\n\x02F1\tFile a.py"),
+                         [("P", "Here:"), ("B",), ("P", ""), ("B",), ("f", "F1", "File a.py")])
+
+    def claudeai(self, responses):
+        from backends import ClaudeAiBackend
+        be = ClaudeAiBackend.__new__(ClaudeAiBackend)
+        be.org = "org"
+        asked = []
+
+        class Resp:
+            def __init__(self, code, content=b""):
+                self.status_code, self.content = code, content
+
+        def get(url, timeout=0):
+            asked.append(url)
+            for part, r in responses:
+                if part in url:
+                    return Resp(*r)
+            return Resp(404)
+        be.http = type("H", (), {"get": lambda self, url, timeout=0: get(url, timeout)})()
+        return be, asked
+
+    def test_claudeai_finds_attached_and_made_files(self):
+        be, asked = self.claudeai([("/files/u1/document", (200, b"%PDF-1.4"))])
+        user = {"sender": "human", "attachments": [{"file_name": "notes.txt", "extracted_content": "hi\nthere"}],
+                "files_v2": [{"file_name": "spec.pdf", "file_uuid": "u1",
+                              "document_asset": {"url": "/api/org/files/u1/document"}}]}
+        claude = {"sender": "assistant", "content": [
+            {"type": "text", "text": "[Your letter](computer:///mnt/user-data/outputs/Cover%20Letter.docx)"},
+            {"type": "tool_use", "name": "present_files",
+             "input": {"filepaths": ["/mnt/user-data/outputs/chart.png"]}}]}
+        text = be._files_of("c1", user) + be._files_of("c1", claude)
+        labels = [l.split("\t")[1].strip() for l in text.split("\x02")[1:]]
+        self.assertEqual(labels, ["Attached notes.txt", "Attached spec.pdf",
+                                  "File Cover Letter.docx", "File chart.png"])
+        ids = [l.split("\t")[0] for l in text.split("\x02")[1:]]
+        self.assertEqual(be.chat_file(ids[0]), ("NOTES.TXT", "hi\nthere"))
+        self.assertEqual(be.chat_file(ids[1]), ("SPEC.PDF", b"%PDF-1.4"))
+        self.assertEqual(asked, ["https://claude.ai/api/org/files/u1/document"])
+
+    def test_claudeai_a_made_file_from_the_chats_file_store(self):
+        be, asked = self.claudeai([("wiggle/download-file", (200, b"PK\x03\x04"))])
+        text = be._files_of("c1", {"sender": "assistant", "content": [
+            {"type": "text", "text": "[x](computer:///mnt/user-data/outputs/a.docx)"}]})
+        fid = text.split("\x02")[1].split("\t")[0]
+        self.assertEqual(be.chat_file(fid), ("A.DOC", b"PK\x03\x04"))
+        self.assertIn("path=%2Fmnt%2Fuser-data%2Foutputs%2Fa.docx", asked[0])
+
+    def test_claudeai_says_what_it_tried(self):
+        be, asked = self.claudeai([])
+        text = be._files_of("c1", {"sender": "human", "files_v2": [
+            {"file_name": "p.png", "file_uuid": "u2", "preview_asset": {"url": "/api/org/files/u2/preview"}}]})
+        fid = text.split("\x02")[1].split("\t")[0]
+        with self.assertRaises(RuntimeError) as e:
+            be.chat_file(fid)
+        self.assertNotIn("p.png", str(e.exception))     # the log takes it too (guideline 7.3)
+        self.assertIn("HTTP 404", str(e.exception))
+        self.assertIn("not in the chat's file store", str(e.exception))
+
+    def test_claudeai_never_sends_the_key_to_another_host(self):
+        be, asked = self.claudeai([("", (200, b"x"))])
+        text = be._files_of("c1", {"sender": "human", "files_v2": [
+            {"file_name": "a.png", "file_uuid": "u3",
+             "document_asset": {"url": "http://claude.ai/api/org/files/u3/document"},
+             "preview_asset": {"url": "https://other.example/api/org/files/u3/preview"},
+             "preview_url": "//other.example/p"}]})
+        fid = text.split("\x02")[1].split("\t")[0]
+        be._download = lambda a: (_ for _ in ()).throw(RuntimeError("no"))
+        with self.assertRaises(RuntimeError) as e:
+            be.chat_file(fid)
+        self.assertEqual(asked, [])          # the session key went nowhere
+        self.assertEqual(str(e.exception).count("not claude.ai's"), 3)
+
+    def test_claudeai_a_failed_download_names_no_file(self):
+        be, asked = self.claudeai([])
+        with self.assertRaises(RuntimeError) as e:
+            be._download({"conv": "c1", "path": "/mnt/user-data/outputs/secret plan.docx"})
+        self.assertNotIn("secret", str(e.exception))
+        self.assertIn("HTTP 404", str(e.exception))
