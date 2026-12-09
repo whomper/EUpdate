@@ -2,34 +2,32 @@
 
 <img src="docs/icon.png" width="96" align="right" alt="EUpdate icon: a floppy disk, git's mark and a green arrow down">
 
-The latest releases of GitHub repositories, straight to any Atari: a GEM program that finds repositories on
-GitHub, follows the ones you choose into folders of your choice, and updates them with a click or on a schedule.
+Your Atari, always up to date. Follow the programs you use on GitHub, and EUpdate brings every new release home:
+downloaded, unpacked and put where it belongs, with a click or by itself, on anything from an 8 MHz ST to a CT60, a V4SA or a FireBee.
 
 **Highlights**
 
-- **Every Atari, the ST and STE too:** the Gateway's update service makes GitHub's TLS for it, on any machine.
-- **Or TLS on the Atari itself** on any 68020 or better: a TT, a Falcon (the handshake on its DSP), a CT60, the FireBee.
-- **The AERA programs, ready to follow** on its first start, each into `C:\AERA\`.
-- **Find on GitHub** repositories or owners; a GitHub token is optional, kept encrypted, for more an hour.
-- **Follow** a repository into a folder and see at a glance whether you are current.
-- **What's new...** (^L): a release's notes from GitHub before you update.
-- **Update** one, several or all with a click, or on a schedule.
-- **Tags and pre-releases too:** a repository with no full release is followed, its source unpacked.
-- **The right edition by itself:** the FireBee's package on a FireBee, the ST editions on an ST.
-- **Every file where it belongs:** zips unpacked, accessories to `C:\`, 8+3 names; about 295 KB.
+- **Updates in one click, or none at all:** follow a program once, and **Update** (^D) fetches its new release; set a check at start, iconify the window, and its icon tells you how many have news.
+- **GitHub straight from your Atari, no PC in between:** a TT, a Falcon, a CT60, a CT63 or the FireBee talks to GitHub securely by itself; an ST or STE through the AERA Gateway.
+- **The whole AERA family, ready on the first start:** EMail, EWeb, EPDF and the rest are already followed, each into its own folder under `C:\AERA\`.
+- **Find anything on GitHub:** search by name or by owner, see the stars and when each last changed, and double-click to follow; or drop a link from a web page on the window.
+- **Every file in its place:** zips unpacked, accessories to `C:\`, an ST edition left out on a Falcon, long names made 8+3; rules like `*.ACC -> C:\` for the rest.
+- **The right edition for your machine:** on a FireBee, the FireBee's own package of each AERA program, and the standard one everywhere else, without you choosing.
+- **Safe, even if the power goes:** every file is written under a name of its own and only then renamed over the old one, so a reset never leaves half a program.
+- **What's new... before you update** (^L): the release notes from GitHub, in the window, newest first.
 
 ![EUpdate on a Falcon: the AERA programs followed above, repositories found below](docs/screenshot.png)
 
 ## Getting started
 
 Download the **[latest release](https://github.com/whomper/EUpdate/releases/latest)**: `eupdate-x.y.zip`
-for an ST, STE, TT or Falcon, `eupdate-x.y-firebee.zip` for the FireBee:
+for an ST, STE, TT, Falcon, CT60, CT63 or V4SA, `eupdate-x.y-firebee.zip` for the FireBee:
 
 | File | What it is |
 |---|---|
 | `EUPDATE.PRG` | the program |
 | `TLS.OVL` | its TLS, for a Direct connection (68020 or better) |
-| `TLS060.OVL` | the same TLS built for a 68060 (CT60, CT63), loaded there instead |
+| `TLS060.OVL` | the same TLS for a 68060 (CT60, CT63), from the next release |
 | `CACERT.PEM`, `ROOTS.DAT` | the root certificates |
 | `EUPDATE.HYP` | the user guide; the Help key opens it |
 | `DEFAULTS.INF` | what it follows on its first start |
@@ -39,15 +37,14 @@ for an ST, STE, TT or Falcon, `eupdate-x.y-firebee.zip` for the FireBee:
 2. Load STinG (or run MiNT with MiNTnet).
 3. Start EUpdate: **Check** (^R), then **Update** (^D). **Help** opens the guide.
 
-**Needs:** any Atari from a 1 MB ST, a screen 640 pixels wide, STinG or MiNTnet; on an ST, the Gateway. The
-guide has the rest.
+**Needs:** any Atari from a 1 MB ST, a screen 640 pixels wide, STinG or MiNTnet; on an ST, the Gateway.
 
 ## How it reaches GitHub
 
-A 68020 or better talks to GitHub over TLS itself (`TLS.OVL`). An ST or STE can't do GitHub's TLS, so it
-goes through [AERA-Gateway](https://github.com/whomper/AERA-Gateway) (1.66 or later), a Raspberry Pi on the home
-network: its update service makes the secure connection to GitHub's hosts alone, and EUpdate gets the answers in
-plain HTTP. A 68020 or better can use either: TLS on the Atari (a Direct connection) or the Gateway's (Settings > Gateway).
+A 68020 or better talks to GitHub over TLS itself (`TLS.OVL`, a Direct connection). An ST or STE goes
+through the [AERA Gateway](https://github.com/whomper/AERA-Gateway) (1.66 or later) on the home network: its
+update service makes the secure connection to GitHub's hosts alone and answers in plain HTTP. Settings > Gateway
+chooses either.
 
 ## Building
 
@@ -62,9 +59,9 @@ More: [docs/DEVELOPING.md](docs/DEVELOPING.md).
 ## Source
 
 ```
-src/        the core: HTTP, JSON, GitHub's API, zips, updating
+src/        the core: JSON, GitHub's API, zips, updating
 ui/         the GEM side: window, lists, dialogs, menus
-common/     the code the AERA programs share (from AERA-Atari)
+common/     the code the AERA programs share (from AERA-Atari), HTTP and TLS among it
 gate/       updategate, the Gateway's service for an ST
 ```
 
@@ -91,4 +88,4 @@ It includes, under their own licences (compatible with the GPL):
 
 ---
 
-Part of **AERA** for Atari: [ECal](https://github.com/whomper/ECal) · [EContact](https://github.com/whomper/EContact) · [EMail](https://github.com/whomper/EMail) · [EFTP](https://github.com/whomper/EFTP) · [EHypView](https://github.com/whomper/EHypView) · [ClaudeST](https://github.com/whomper/ClaudeST) · [EWeb](https://github.com/whomper/EWeb) · [EUpdate](https://github.com/whomper/EUpdate) · [EPDF](https://github.com/whomper/EPDF) · 8-bit: [EDOS](https://github.com/whomper/EDOS) · [EFTP_XL](https://github.com/whomper/EFTP_XL) · Gateway: [AERA-Gateway](https://github.com/whomper/AERA-Gateway)
+Part of **AERA** for Atari: [ECal](https://github.com/whomper/ECal) · [EContact](https://github.com/whomper/EContact) · [EMail](https://github.com/whomper/EMail) · [EFTP](https://github.com/whomper/EFTP) · [EHypView](https://github.com/whomper/EHypView) · [ClaudeST](https://github.com/whomper/ClaudeST) · [EWeb](https://github.com/whomper/EWeb) · [EUpdate](https://github.com/whomper/EUpdate) · [EPDF](https://github.com/whomper/EPDF) · [EBackup](https://github.com/whomper/EBackup) · [EPlay](https://github.com/whomper/EPlay) · [EVideo](https://github.com/whomper/EVideo) · 8-bit: [EDOS](https://github.com/whomper/EDOS) · [EFTP_XL](https://github.com/whomper/EFTP_XL) · Gateway: [AERA-Gateway](https://github.com/whomper/AERA-Gateway)

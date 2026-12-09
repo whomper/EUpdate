@@ -17,9 +17,9 @@ runs.
     EUpdate talks to GitHub over TLS itself (`TLS.OVL`); on a Falcon the
     DSP does the handshake's sums. This is how it starts on those.
   - **Through the Gateway**, on an ST or STE: an 8 MHz 68000 would take
-    minutes over each handshake, so the Gateway (a Raspberry Pi on your
-    home network, AERA-Gateway) makes the secure connection to GitHub
-    and EUpdate talks to it in plain HTTP. Install its service on the Pi
+    minutes over each handshake, so the AERA Gateway, on your home
+    network, makes the secure connection to GitHub and EUpdate talks to
+    it in plain HTTP. Install its service on the AERA Gateway
     with `sudo aera-gateway install update --allow ATARI_IP` (the ST's
     address), and give its address in Settings > Gateway (the port is 8680)
 - TOS, EmuTOS, MagiC or MiNT, and a screen 640 pixels wide: ST high or
@@ -392,9 +392,9 @@ fixed-width GDOS font under NVDI or SpeedoGDOS.
 - **"EUpdate reaches GitHub through the Gateway on this Atari"**: an ST
   has no Direct connection; give the Gateway's address in Settings >
   Gateway.
-- **"The Gateway doesn't answer: is it on?"**: the Pi is off, its address
-  or port is wrong, or its `update` service isn't installed
-  (`aera-gateway status` on the Pi says).
+- **"The Gateway doesn't answer: is it on?"**: the AERA Gateway is off, its
+  address or port is wrong, or its `update` service isn't installed
+  (`aera-gateway status` on the AERA Gateway says).
 - **"The Gateway: ..."**: the Gateway's own reason, such as an address it
   doesn't let in (its `--allow`), or a server that isn't GitHub.
 - **"GitHub's limit is reached"**: 60 questions an hour without a
