@@ -77,6 +77,11 @@ docs/       the user guide (GUIDE.md, the source of EUPDATE.HYP) and pictures
 
 ## Tests
 
+Every release is tested on a real Falcon (TOS 4.04, NVDI, an accelerated 68030) before and after it
+goes out, and EUpdate is in daily use there. The rigs below add the machines nobody here owns: the
+ST, the TT, the FireBee and a 68060 are tested in emulation (Hatari, ARAnyM), and a user's report is
+named as such where one is the source.
+
 - `make test`: the JSON reader (escapes, UTF-8 and Hebrew to the Atari's characters, broken and
   too-deep text), HTTP against answers `common/tests/fuzz/fuzz_net.c` plays (chunked, gzip,
   redirects, broken lengths, endless lines), GitHub's answers (a release, no release, no

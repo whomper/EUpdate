@@ -67,7 +67,9 @@ gate/       updategate, the Gateway's service for an ST
 
 ## Tests
 
-`make test` runs the core on this computer; the rest is in [docs/DEVELOPING.md](docs/DEVELOPING.md).
+EUpdate is tested on a real Falcon and in daily use there, and on the family's emulated machines
+(the ST, the TT, the FireBee and a 68060). `make test` runs the core on this computer; the rest is in
+[docs/DEVELOPING.md](docs/DEVELOPING.md).
 
 ## Licence
 
