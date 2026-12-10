@@ -16,7 +16,7 @@ downloaded, unpacked and put where it belongs, with a click or by itself, on any
 - **Safe, even if the power goes:** every file is written under a name of its own and only then renamed over the old one, so a reset never leaves half a program.
 - **What's new... before you update** (^L): the release notes from GitHub, in the window, newest first.
 
-![EUpdate on a Falcon: the AERA programs followed above, repositories found below](docs/screenshot.png)
+![EUpdate on a Falcon: the AERA programs followed, four new releases waiting, and EUpdate's release notes below](docs/screenshot.png)
 
 ## Getting started
 
