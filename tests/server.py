@@ -6,6 +6,7 @@ EUpdate asks for, shaped as GitHub's (github/repo.json is a real
 repository's, as the API gave it), over HTTP or TLS.
 
   server.py PORT [CERT KEY]
+  SHOWCASE=FILE server.py PORT   the README's picture's repositories (make shots)
 
   /search/repositories   items made from github/repo.json; gzip'ed when asked
   /search/users          two owners
@@ -81,6 +82,16 @@ FAMILY = [("ECal", "Calendar desk accessory for the Atari: iCloud and CalDAV", "
           ("EFTP_XL", "File transfer for Atari 8-bit computers over FujiNet", None),
           ("AERA-Gateway", "The Raspberry Pi gateways for mail, calendars, FTP and Claude", None),
           ("AERA-Atari", "How the AERA Atari programs look and behave, and the code they share", None)]
+# SHOWCASE=FILE (tests/github/showcase.json, the README's picture: make
+# shots): whomper's repositories, their latest releases and those
+# releases' notes from FILE instead
+NOTES = {}
+PUBLISHED = "2026-10-21T09:05:00Z"
+if os.environ.get("SHOWCASE"):
+    _show = json.load(open(os.environ["SHOWCASE"]))
+    FAMILY = [(n, d, t) for n, d, t, _ in _show["family"]]
+    NOTES = {"whomper/" + n: b for n, _, _, b in _show["family"] if b}
+    PUBLISHED = _show.get("published", PUBLISHED)
 TAGS = {"whomper/" + n: t for n, _, t in FAMILY if t}
 
 
@@ -122,8 +133,8 @@ def release(full, tag):
                        "browser_download_url": "https://github.com/x/%s" % name})
     return {"url": "u", "id": 1, "author": {"login": "github-actions[bot]"}, "tag_name": tag,
             "target_commitish": "main", "name": "%s %s" % (full.split("/")[1], tag[1:]), "draft": False, "prerelease": False,
-            "created_at": "2026-10-21T09:00:00Z", "published_at": "2026-10-21T09:05:00Z",
-            "assets": assets, "body": "What is new: שלום \U0001F680 \"quoted\"\n",
+            "created_at": "2026-10-21T09:00:00Z", "published_at": PUBLISHED,
+            "assets": assets, "body": NOTES.get(full, "What is new: שלום \U0001F680 \"quoted\"\n"),
             "reactions": {"+1": 2, "heart": 1}}
 
 

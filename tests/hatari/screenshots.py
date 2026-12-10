@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 AERA | Erez Yaary
-"""The pictures in docs/: EUPDATE.PRG on a Falcon in 640x480 with 256
+"""The Follow picture in docs/ (the README's is showcase.py's, make shots): EUPDATE.PRG on a Falcon in 640x480 with 256
 colours, following some of the AERA family (one with a new release, one
 not downloaded yet), with whomper's repositories found below; and the
 Follow dialog with its suggested rules. tests/server.py stands in for
@@ -58,7 +58,7 @@ def main():
         r.click(60, 161)                       # EFTP: the new release, selected
         r.move(330, 30)                        # the title bar: no tooltip
         time.sleep(1)
-        shutil.copy(r.shot("main"), os.path.join(DOCS, "screenshot.png"))
+        r.shot("main")              # the README's picture is showcase.py's (make shots)
         r.click(60, 331, double=True)          # whomper/ECal, not followed: Follow, its rules suggested
         time.sleep(12)
         r.move(330, 30)

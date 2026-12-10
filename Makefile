@@ -200,6 +200,11 @@ endif
 ifdef CFTEST
 CFLAGS += -DEU_CF_TEST
 endif
+# the README's picture (the guidelines 1.5): docs/screenshot.png on the
+# reference configuration, its content tests/github/showcase.json
+shots: binary/eupdate.prg
+	python3 tests/hatari/showcase.py build/shots
+
 cftest: build/eupdate.elf
 	$(MAKE) OBJDIR=build/cft CFTEST=1 build/cft/eupdate.prg
 build/cft/eupdate.prg: build/cft/eupdate.elf common/tools/elf2tos.py
@@ -340,4 +345,4 @@ binary/defaults.inf: defaults.inf VERSION | binary
 clean:
 	rm -rf $(OBJDIR) binary dist
 
-.PHONY: all help icons dist test itest gatetest clean fuzz prof cftest FORCE
+.PHONY: all help icons dist test itest gatetest clean fuzz prof cftest shots FORCE

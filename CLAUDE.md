@@ -250,7 +250,7 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   test` and `make itest`; after a change to a parser, `make fuzz` for a while, and keep what it
   finds in `tests/fuzz/found/TARGET`. After a change to the GEM side, `tests/hatari/gui_test.py
   WORK` (Falcon:16; TT and Falcon:256 too for drawing) and look at its screenshots; when the
-  window changes, `tests/hatari/screenshots.py WORK` for `docs/` and `helpfront.py thumb` for
+  window changes, `make shots` for the README's picture (on a branch `shots` for the owner first, the guidelines 1.5), `tests/hatari/screenshots.py WORK` for `docs/follow.png` and `helpfront.py thumb` for
   `docs/help/WINDOW.IMG`. After a change to the start (common's `cpucheck.c`, `app_main()`, crt0, the
   Makefile's flags), `tests/hatari/st_test.py WORK MACHINE`: on an ST through the Gateway, and
   ST:low's alert; after

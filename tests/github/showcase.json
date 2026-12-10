@@ -1,0 +1,66 @@
+{
+ "_": "the README's picture (make shots, tests/hatari/showcase.py): made for it; the versions are the picture's, EUpdate's notes are 2.22's own",
+ "family": [
+  [
+   "ECal",
+   "Calendar desk accessory for the Atari: iCloud and CalDAV",
+   "v2.58",
+   ""
+  ],
+  [
+   "EContact",
+   "Contacts desk accessory for the Atari: CardDAV",
+   "v1.76",
+   ""
+  ],
+  [
+   "EMail",
+   "E-mail for the Atari: IMAP, POP3 and SMTP",
+   "v1.68",
+   ""
+  ],
+  [
+   "EFTP",
+   "Two-pane FTP for the Atari: FTPS and SFTP",
+   "v1.68",
+   ""
+  ],
+  [
+   "EHypView",
+   "ST-Guide hypertext viewer, program or desk accessory",
+   "v1.40",
+   ""
+  ],
+  [
+   "ClaudeST",
+   "A native GEM client for claude.ai",
+   "v0.52",
+   ""
+  ],
+  [
+   "EWeb",
+   "A web browser for the Atari Falcon",
+   "v1.0",
+   ""
+  ],
+  [
+   "EPDF",
+   "A PDF viewer for the Atari",
+   "v1.0",
+   ""
+  ],
+  [
+   "EPlay",
+   "Music and radio for the Atari",
+   "v1.0",
+   ""
+  ],
+  [
+   "EUpdate",
+   "GitHub releases for every Atari",
+   "v2.22",
+   "What's new in 2.22:\r\n\r\n- A click on a row of a list selects it at once, and a double click acts when it is let go, without waiting for the double-click time.\r\n- The dialogs run on the family's own dialog loop: keys typed before a dialog opens don't answer it, a click outside it rings the bell, and Esc and Undo find Cancel as in every AERA program.\r\n- The GitHub token is never copied or cut to the clipboard, even while the eye shows it.\r\n- A 68060 gets its own TLS.OVL build, TLS060.OVL, in the zip and carried with EUpdate when it updates itself.\r\n- A first start also follows EPlay and EVideo.\r\n- EUPDATE.LOG gives each download's size, time and speed.\r\n- The family's shared HTTP code in place of EUpdate's own, and the shared code brought up to date.\r\n"
+  ]
+ ],
+ "published": "2026-12-10T09:05:00Z"
+}

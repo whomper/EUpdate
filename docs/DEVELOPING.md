@@ -96,8 +96,12 @@ named as such where one is the source.
   (`common/tools/machines.py`), through FAKESTNG to `tests/server.py`: the check at the start,
   Find, an owner's repositories, Follow (a letter typed into the middle of its folder), Update
   (unpacked, a rule obeyed, `EUPDATE.INF` written), Get info, a 93-character token typed into
-  Settings and reaching the server whole, and the About box. `tests/hatari/screenshots.py` makes the pictures in
-  `docs/`.
+  Settings and reaching the server whole, and the About box. `tests/hatari/screenshots.py` makes `docs/follow.png`.
+- `make shots` (`tests/hatari/showcase.py`): the README's picture, `docs/screenshot.png`, on the
+  reference configuration in 256 colours (the guidelines 1.5): the AERA family followed after a
+  check, four new releases waiting, EUpdate 2.22's notes in the lower pane. Its content is made for
+  the picture (`tests/github/showcase.json`: the versions are the picture's own; the notes are
+  2.22's), served by `tests/server.py` as GitHub (`SHOWCASE=`).
 - `tests/hatari/st_test.py WORK [MACHINE]`: `EUPDATE.PRG` on an ST (`ST:mono`) through the
   Gateway's update service (`gate/updategate.py`): the check at the start, a download unpacked
   with its rule kept, the requests in proxy form, and Quit back to the desktop; on `ST:low`,
