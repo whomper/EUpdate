@@ -58,7 +58,7 @@ CORE    := http conn util futil inflate secret charset ctime bidi ovl
 ATARI   := libc tos plat_tos net_tos sting gem tls_ovl crash bigbuf
 UI      := main win draw lists dialogs font about theme \
            dsp_ovl fontsel help av alert dialog field mbar aboutbox iconify clip clipedit dd popup \
-           panebar notify aboutline cpucheck hebkey text arrowed tooltip
+           panebar notify aboutline cpucheck hebkey text arrowed tooltip eye click
 # last (common's gem_emu.c, 5 Dec 2026): the AES's repeats of a click on an
 # arrow or track dropped; gem.h gives evnt_multi_ its symbol
 LAST    := gem_emu

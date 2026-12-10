@@ -262,7 +262,24 @@ def main():
         changed(r, settings, "settings_github_page", lambda: r.click(140, TAB["GitHub"]))
         r.type(server_token())
         time.sleep(0.5)
-        r.shot("settings_github")
+        starred = r.shot("settings_github")
+        # the eye shows the token in clear, and ^C and ^X still copy
+        # nothing of it (a password is never copied, shown or not: the
+        # guidelines 4.4, C12; common's eye.c and LFIELD.secret)
+        r.click(519, 171)
+        time.sleep(1)
+        clear = r.shot("settings_github_eye")
+        r.ctrl("c")
+        time.sleep(1)
+        r.ctrl("x")
+        time.sleep(1)
+        cut = r.shot("settings_github_cut")
+        check(open(clear, "rb").read() != open(starred, "rb").read() and
+              open(cut, "rb").read() == open(clear, "rb").read() and
+              open(scrap, "rb").read() == b"whomper/EUpdate\r\n",
+              "Settings: the eye shows the token, ^C and ^X copy and cut nothing of it")
+        r.click(519, 171)                      # stars again
+        time.sleep(1)
         r.click(140, TAB["Look"])
         time.sleep(1)
         r.shot("settings_look")

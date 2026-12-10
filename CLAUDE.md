@@ -312,11 +312,14 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
 
 Done in 2.03 (maintenance lifted for it, then back on 11 Nov): D8, D14 and Copy, D15, D18, D23, D24,
 D30, D35, D37, D41 (bold drawn as plain text twice: the VDI's bold cost a stock Falcon 55-95 ms),
-D42, D43, D44, D50, D51, W1, W2, W6, W7. Still open:
-- W24 (clicks through `click.h`): kept `0x102`, the AES counting the double click; under Hatari the
-  one-click loop loses or mistimes the rig's double click (the AERA Orchestrator has the traces).
-- C11 (the own `form_loop` onto `dlg_do`) and C12 (the token's copy flag): the AERA Orchestrator's, in `common/`
-  first; taken with a release made anyway.
+D42, D43, D44, D50, D51, W1, W2, W6, W7. The last three, for the release after 2.21 (10 Dec 2026):
+- W24: the window's lists on common's `click.c` (`list_press` in `win.c`): the event loop asks
+  for one click (0x101), the row selected on press (drawn under `press_update_begin`), the double
+  click's action on its second release over the row (`press_double`, `press_track`).
+- C11: the dialogs on common's `dlg_do` (EUpdate's own `form_loop` gone): `flush_keys`, the bell
+  outside the box, Cancel by role; F10's badge on the band (`dlg_badge`), the toolbar's at the close.
+- C12: the token's field `LFIELD.secret` with common's eye (`eye.c`): never copied or cut, shown
+  or not; `gui_test.py`'s case "the eye shows the token, ^C and ^X copy and cut nothing of it".
 
 ## Testing configuration (decided 10 Nov 2026; AERA-Atari 148df17, TEST-MATRIX.md)
 

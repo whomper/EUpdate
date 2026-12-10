@@ -20,6 +20,7 @@
 #include "bidi.h"
 #include "iconify.h"
 #include "panebar.h"
+#include "click.h"
 
 WIN w_repos, w_found;
 static WIN *panes[] = { &w_repos, &w_found };
@@ -484,12 +485,21 @@ static void redraw_now(GRECT *area);
 /* the screen held (the AES's update, the mouse off) for a pass or a copy;
    once for a whole batch */
 static int batching, held;
+static int pressing;		/* a list's press being drawn (W24): the lock as click.h says */
+static int held_took;		/* what press_update_begin gave */
 
 static void hold(void)
 {
 	if (held++)
 		return;
-	wind_update(BEG_UPDATE);
+	/* a press's own drawing: on TOS BEG_UPDATE would wait for the
+	   release (click.h); every other redraw takes the lock */
+	if (pressing) {
+		held_took = press_update_begin();
+	} else {
+		wind_update(BEG_UPDATE);
+		held_took = 1;
+	}
 	/* the mouse hidden by the VDI itself: graf_mouse's way through the
 	   AES cost TOS 1.04 some 5 ms each way on an 8 MHz ST, twice a row
 	   selected (the guidelines' Speed) */
@@ -527,7 +537,7 @@ static void let_go(void)
 		return;
 	nrl = -1;			/* the screen let go: the list may change now */
 	v_show_c(vdi_h, 1);
-	wind_update(END_UPDATE);
+	press_update_end(held_took);
 }
 
 /* redraws asked for while batching (win_batch) and not drawn yet: those
@@ -1064,6 +1074,31 @@ void win_hover(short mx, short my)
 }
 
 /* a mouse press anywhere; returns 1 if it was ours */
+/* a left press on a list's rows (the guidelines 5.8; W24): the row
+   selected on press, the double click's action when its second press is
+   let go over the same row; Shift and Control change the selection on
+   press and open nothing; moved while held, nothing more */
+static void list_press(WIN *w, short id, short mx, short my, short kstate)
+{
+	GRECT r;
+	short dbl = press_double(id, mx, my), dx, dy, top = w->work.y + w->head_h;
+	pressing = 1;
+	w->click(w, mx, my, 1, kstate);
+	pressing = 0;
+	r.x = w->work.x;
+	r.w = w->work.w;
+	if (my < top) {
+		r.y = w->work.y;
+		r.h = w->head_h;
+	} else {
+		r.y = top + (my - top) / ch * ch;
+		r.h = ch;
+	}
+	if (press_track(&r, mx, my, 0, 0, &dx, &dy) == PRESS_IN && dbl &&
+	    !(kstate & (K_LSHIFT | K_RSHIFT | K_CTRL)))
+		w->click(w, mx, my, 2, kstate);
+}
+
 int win_mouse(short mx, short my, short button, short clicks, short kstate)
 {
 	short i;
@@ -1088,7 +1123,7 @@ int win_mouse(short mx, short my, short button, short clicks, short kstate)
 			if ((button & 2) && w->rclick)
 				w->rclick(w, mx, my);
 			else if (w->click)
-				w->click(w, mx, my, clicks, kstate);
+				list_press(w, i, mx, my, kstate);
 		}
 		return 1;
 	}

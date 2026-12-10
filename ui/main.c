@@ -1258,9 +1258,10 @@ int app_main(void)
 		evnt_set_m1(1, hover_x, hover_y, 1, 1);
 		if (win_sliders_owed())
 			wait = 0;		/* a scroll's slider, in a stretch of its own */
-		/* 0x102/3/0: wake on any button press, left or right, the
-		   clicks counted up to two */
-		which = evnt_multi_(MU_MESAG | MU_KEYBD | MU_BUTTON | MU_TIMER | MU_M1, 0x102, 3, 0,
+		/* 0x101/3/0: wake on any button press, left or right, one
+		   click: the AES hands the press over at once, and a list
+		   times the double click itself (click.c; the guidelines 5.8, W24) */
+		which = evnt_multi_(MU_MESAG | MU_KEYBD | MU_BUTTON | MU_TIMER | MU_M1, 0x101, 3, 0,
 				    wait, msg, &ev);
 		/* what the next stretch is: EUPDATE.LOG's slowest at quit, the
 		   speed rig's AESGAP lines (tests/hatari/speed.py) */
@@ -1324,7 +1325,7 @@ int app_main(void)
 			wind_get(0, WF_TOP, &t, &dd, &dd, &dd);
 			if (h > 0 && h != t)	/* a click in a window behind: bring it up too */
 				wind_set(h, WF_TOP, 0, 0, 0, 0);
-			if (win_mouse(ev.mx, ev.my, ev.mbutton, ev.breturn >= 2 ? 2 : 1, ev.kstate))
+			if (win_mouse(ev.mx, ev.my, ev.mbutton, 1, ev.kstate))
 				menu_update();
 			wait_release();
 		}

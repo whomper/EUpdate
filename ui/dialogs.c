@@ -22,13 +22,12 @@
 #define TMAX 24
 
 static OBJECT tree[DMAX];
-static void make_eyes(void);
-static short npw;
 static TEDINFO ted[TMAX];
 static char tmpl[TMAX][64], valid[TMAX][64];
 static short nobj, nted, last_child;
 static short band_obj;			/* the title band, 0 for none */
-static short heb_switched;		/* F10 in this dialog: the window follows when it closes */
+static short heb_was;			/* the Hebrew keyboard as the dialog opened: F10 in it, the window follows at the close */
+static void (*heb_hook)(void);		/* the app's hook, held back while a dialog is up */
 /* the fields that hold more than they show (field.c, the guidelines 5.4):
    the Follow dialog has ten */
 #define NLF 12
@@ -39,12 +38,6 @@ static short nlf;
 
 static void d_begin(short w, short h)
 {
-	static short eyes_made;
-	if (!eyes_made) {
-		make_eyes();
-		eyes_made = 1;
-	}
-	npw = 0;
 	nlf = 0;
 	band_obj = 0;
 	lf_forget(tree);
@@ -139,41 +132,10 @@ static void d_end(void)
 
 /* ---------------- password fields ----------------
  * GEM's text fields can't hide what they show, so a password field is a
- * long field (field.c) shown as stars; the eye button next to it shows
- * it in clear. form_loop() below is form_do() written out with
- * form_keybd/form_button/objc_edit, so the long fields take their keys
- * there. */
-
-#define PWMAX 2
-
-typedef struct {
-	short obj, eye;		/* the text field and its eye button */
-	LFIELD *lf;		/* the password, kept aside */
-	short clear;		/* 1: shown in clear */
-} PWFIELD;
-
-static PWFIELD pwf[PWMAX];
-
-/* the eye: 16 pixels wide, 16 rows (8 on ST medium), open and crossed */
-static const char *const eye_art[16] = {
-	"................",
-	"................",
-	"................",
-	".....######.....",
-	"...##......##...",
-	"..#....##....#..",
-	".#....####....#.",
-	"#.....####.....#",
-	".#....####....#.",
-	"..#....##....#..",
-	"...##......##...",
-	".....######.....",
-	"................",
-	"................",
-	"................",
-	"................",
-};
-static unsigned short eye_open[16], eye_shut[16];
+ * long field (field.c) shown as stars, with common's eye next to it
+ * (eye.c) that shows it in clear; secret: never copied or cut out, shown
+ * or not (the guidelines 4.4; C12). The dialogs run on common's dlg_do
+ * (C11), which takes the long fields' keys and the eye's click. */
 
 /* a tick box, 16 pixels square, and the tick in it */
 static const char *tick_art[16] = {
@@ -218,22 +180,6 @@ static void make_ticks(void)
 	tick_on_blk.bi_hl = tick_off_blk.bi_hl = rows;
 	tick_on_blk.bi_color = tick_off_blk.bi_color = 1;
 }
-static BITBLK eye_blk[PWMAX];
-
-static void make_eyes(void)
-{
-	short tall = gl_hchar >= 16, r, rows = tall ? 16 : 8, c;
-	for (r = 0; r < rows; r++) {
-		const char *src = eye_art[tall ? r : r * 2 + 1];
-		unsigned short v = 0;
-		for (c = 0; c < 16; c++)
-			v = (v << 1) | (src[c] == '#');
-		eye_open[r] = v;
-		/* crossed out: a diagonal from bottom left to top right */
-		eye_shut[r] = v | (0x8000 >> ((rows - 1 - r) * 16 / rows)) | (0x4000 >> ((rows - 1 - r) * 16 / rows));
-	}
-}
-
 /* a field in a thin frame: every field typed into has one (the
    guidelines, 5.7) */
 static short d_field(short x, short y, char *buf, short show, short cap, char kind)
@@ -249,159 +195,50 @@ static short d_field(short x, short y, char *buf, short show, short cap, char ki
 /* a password field showing show characters of real, which holds cap */
 static short d_pass(short x, short y, char *real, short show, short cap)
 {
-	PWFIELD *p = &pwf[npw];
-	BITBLK *b = &eye_blk[npw];
 	short f = d_field(x, y, real, show, cap, 'X');
-	p->obj = f;
-	p->clear = 0;
-	p->lf = lf_of(tree, f);
-	if (p->lf) {
-		p->lf->mask = '*';
-		lf_view(p->lf);
+	LFIELD *lf = lf_of(tree, f);
+	void *eye;
+	if (lf) {
+		lf->mask = '*';
+		lf->secret = 1;
+		lf_view(lf);
+		eye = lf_eye_image(lf);
+		if (eye)
+			lf_eye_set(lf, d_add(G_IMAGE, TOUCHEXIT, 0, (long)eye, x + show + 1, y, 2, 1));
 	}
-	b->bi_pdata = eye_open;
-	b->bi_wb = 2;
-	b->bi_hl = gl_hchar >= 16 ? 16 : 8;
-	b->bi_x = b->bi_y = 0;
-	b->bi_color = 1;
-	p->eye = d_add(G_IMAGE, TOUCHEXIT, 0, (long)b, x + show + 1, y, 2, 1);
-	npw++;
 	return f;
 }
 
-static void draw_obj(short obj)
+/* the band's badge after F10 (dlg_do draws the band again, its badge a
+   child of it that draws itself): nothing more to draw */
+static void band_badge(OBJECT *t, short band)
 {
-	dlg_draw(tree, obj);		/* where the dialog is now: it may have moved */
+	(void)t;
+	(void)band;
 }
 
-static short first_editable(void)
+/* a dialog's start and end round dlg_do: F10 in it switches the Hebrew
+   keyboard, its badge on the band; the window's toolbar and menu follow
+   when the dialog has closed, not under it */
+static short heb_depth;		/* dialogs open (one over another: the outer one's close follows) */
+
+static void heb_begin(void)
 {
-	short i;
-	for (i = 1; i < nobj; i++)
-		if (tree[i].ob_flags & EDITABLE)
-			return i;
-	return 0;
+	if (heb_depth++)
+		return;
+	heb_was = hebrew_kbd;
+	heb_hook = hebrew_kbd_hook;
+	hebrew_kbd_hook = 0;
+	dlg_badge = band_badge;
 }
 
-/* what Undo presses, and Esc with no field (the guidelines, 3.5): Cancel, else the only
-   button that ends the dialog (OK in a box that only says something); 0
-   when neither is there, and then they do nothing */
-static short esc_button(void)
+static void heb_end(void)
 {
-	short i, exits = 0, last = 0;
-	for (i = 1; i < nobj; i++) {
-		if (tree[i].ob_type != G_BUTTON || !(tree[i].ob_flags & EXIT))
-			continue;
-		if (!strcmp((const char *)tree[i].ob_spec, "Cancel"))
-			return i;
-		exits++;
-		last = i;
-	}
-	return exits == 1 ? last : 0;
-}
-
-/* the cursor into a field: where its text ends */
-static void field_enter(short obj, short *idx)
-{
-	LFIELD *lf = lf_of(tree, obj);
-	if (lf)
-		lf_enter(lf, idx);
-	else
-		objc_edit(tree, obj, 0, idx, ED_INIT);
-}
-
-/* form_do, with fields longer than they show (passwords among them) and
-   the clipboard (^C ^X ^V). Esc empties the field the cursor is in, as
-   form_do's does, and the dialog stays; Undo, and Esc where no field has
-   the cursor, are Cancel, never anything that acts (the AERA
-   guidelines, 3.5) */
-static short form_loop(short start)
-{
-	short next = start ? start : first_editable(), edit = 0, idx = 0, cont = 1;
-	short m[8];
-	AEVENT e;
-	while (cont) {
-		LFIELD *lf;
-		if (next && next != edit) {
-			edit = next;
-			next = 0;
-			field_enter(edit, &idx);
-		}
-		lf = edit ? lf_of(tree, edit) : 0;
-		/* in a window (MiNT, MagiC) the AES's messages for it are taken
-		   there, the closer comes back as Undo (the guidelines, 3.5) */
-		dlg_evnt(MU_KEYBD | MU_BUTTON, 2, 1, 1, 0, m, &e);
-		if (e.which & MU_KEYBD) {
-			short scan, nav, ch;
-			if (dlg_esc(e.kreturn) && !dlg_undo(e.kreturn))
-				e.kreturn = 0x011b;	/* ^[ too: the key objc_edit empties a field on */
-			scan = KEY_SCAN(e.kreturn);
-			if (scan == 0x44 && !(e.kstate & (K_LSHIFT | K_RSHIFT | K_CTRL | K_ALT))) {
-				/* F10: the Hebrew keyboard here too, its badge on the band;
-				   the window's toolbar and menu follow when the dialog has
-				   closed (d_do), not under it */
-				void (*hook)(void) = hebrew_kbd_hook;
-				hebrew_kbd_hook = 0;
-				set_hebrew_kbd(!hebrew_kbd);
-				hebrew_kbd_hook = hook;
-				heb_switched = 1;
-				if (band_obj && !(tree[band_obj].ob_flags & HIDETREE)) {
-					short bx, by;
-					objc_offset(tree, band_obj, &bx, &by);
-					objc_draw(tree, band_obj, 1, bx, by, tree[band_obj].ob_width, tree[band_obj].ob_height);
-				}
-				continue;
-			}
-			nav = scan == 0x1c || scan == 0x72 || scan == 0x0f || scan == 0x48 || scan == 0x50;
-			/* the Hebrew keyboard (F10) types into the fields too, not
-			   into a password */
-			ch = scan == 0x01 ? 0x1b : lf && lf->mask ? KEY_ASCII(e.kreturn) : key_char(e.kstate, e.kreturn);
-			if (dlg_cancel_key(e.kreturn, edit > 0)) {
-				/* Undo, or Esc with no field: Cancel, the fields as they were */
-				if (esc_button()) {
-					next = esc_button();	/* as if it were clicked */
-					cont = 0;
-				}
-			} else if (lf && !nav && lf_key(lf, e.kreturn, ch, e.kstate, &idx)) {
-				/* the long field took it (Esc empties it) */
-			} else if (edit && !lf && clip_key(e.kreturn)) {
-				clip_edit(tree, edit, &idx, e.kreturn);
-			} else {
-				short kr, k = (short)((e.kreturn & 0xff00) | (nav ? KEY_ASCII(e.kreturn) : ch));
-				cont = form_keybd(tree, edit, next, k, &next, &kr);
-				if (kr && !lf)		/* a long field's text isn't objc_edit's */
-					objc_edit(tree, edit, kr, &idx, ED_CHAR);
-			}
-		}
-		if (e.which & MU_BUTTON) {
-			short obj = objc_find(tree, 0, 8, e.mx, e.my), i;
-			PWFIELD *eye = 0;
-			for (i = 0; i < npw; i++)
-				if (pwf[i].eye == obj && obj > 0)
-					eye = &pwf[i];
-			if (eye) {
-				/* show or hide the password; the dialog stays */
-				if (edit)
-					objc_edit(tree, edit, 0, &idx, ED_END);
-				eye->clear = !eye->clear;
-				eye_blk[eye - pwf].bi_pdata = eye->clear ? eye_shut : eye_open;
-				if (eye->lf)
-					lf_mask(eye->lf, eye->clear ? 0 : '*', &idx, 0);
-				draw_obj(eye->eye);
-				if (edit)
-					field_enter(edit, &idx);
-				evnt_timer_(150);
-			} else if (obj < 0) {
-				next = 0;
-			} else {
-				cont = form_button(tree, obj, e.breturn, &next);
-			}
-		}
-		if (!cont || (next && next != edit))
-			if (edit)
-				objc_edit(tree, edit, 0, &idx, ED_END);
-	}
-	return next;
+	if (--heb_depth)
+		return;
+	hebrew_kbd_hook = heb_hook;
+	if (hebrew_kbd != heb_was && hebrew_kbd_hook)
+		hebrew_kbd_hook();	/* F10 in the dialog: the toolbar's badge */
 }
 
 static short d_do(const char *name, short edit)
@@ -411,13 +248,11 @@ static short d_do(const char *name, short edit)
 	if (band_obj)
 		dlg_band(band_obj);	/* in a window its title bar names it */
 	dlg_open(tree, &x, &y, &w, &h);	/* over the screen, or in a window (3.5) */
-	r = form_loop(edit) & 0x7fff;
+	heb_begin();
+	r = dlg_do(tree, edit, 0) & 0x7fff;
 	dlg_close();
-	if (heb_switched && hebrew_kbd_hook)
-		hebrew_kbd_hook();	/* F10 in the dialog: the toolbar's badge */
-	heb_switched = 0;
+	heb_end();
 	tree[r].ob_state &= ~SELECTED;
-	npw = 0;
 	return r;
 }
 
@@ -613,7 +448,7 @@ static short first_edit(void)
 }
 
 /* a dialog that stays open while its own buttons act (ticks, pages, a
-   folder chosen): drawn once, then form_loop again and again. Over the
+   folder chosen): drawn once, then dlg_do again and again. Over the
    screen on TOS; where the AES runs several programs at once, in a
    window of its own with the dialog's name, movable (the guidelines,
    3.5), so what is drawn again goes through dlg_draw */
@@ -624,16 +459,14 @@ static void open_box(const char *name)
 	if (band_obj)
 		dlg_band(band_obj);	/* in a window its title bar names it */
 	dlg_open(tree, &x, &y, &w, &h);
+	heb_begin();
 }
 
 static void close_box(short r)
 {
 	dlg_close();
-	if (heb_switched && hebrew_kbd_hook)
-		hebrew_kbd_hook();	/* F10 in the dialog: the toolbar's badge */
-	heb_switched = 0;
+	heb_end();
 	tree[r].ob_state &= ~SELECTED;
-	npw = 0;
 }
 
 /* a tick clicked (its box or its words): turned over, or, in a group
@@ -710,7 +543,7 @@ int find_dialog(char *text, int size, int *owners)
 	d_end();
 	open_box("Find on GitHub");
 	for (;;) {
-		short r = form_loop(f) & 0x7fff;
+		short r = dlg_do(tree, f, 0) & 0x7fff;
 		if (tick_hit(r))
 			continue;
 		close_box(r);
@@ -819,7 +652,7 @@ int dlg_follow(REPO *r, const char *desc, int is_new, int *now)
 	d_end();
 	open_box(is_new ? "Follow" : "Get info");
 	for (;;) {
-		r2 = form_loop(f_folder) & 0x7fff;
+		r2 = dlg_do(tree, f_folder, 0) & 0x7fff;
 		if (tick_hit(r2))
 			continue;
 		if (r2 == b_folder || (r2 >= b_rule[0] && r2 <= b_rule[NRULE - 1])) {
@@ -997,7 +830,7 @@ int dlg_settings(void)
 	show_page(1, 0);
 	open_box("Settings");
 	for (;;) {
-		r = form_loop(first_edit()) & 0x7fff;
+		r = dlg_do(tree, first_edit(), 0) & 0x7fff;
 		if (tick_hit(r))
 			continue;
 		for (k = 1; k <= npages && r != page_tab[k]; k++)
