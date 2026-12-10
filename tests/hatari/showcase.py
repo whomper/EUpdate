@@ -28,9 +28,9 @@ DOCS = os.path.join(TOP, "docs")
 PORT = 18743
 # what the picture follows, and the release each one has: the rest have
 # the latest already
-HAVE = (("ECal", "v2.56"), ("EContact", "v1.76"), ("EMail", "v1.68"), ("EFTP", "v1.68"),
-        ("EHypView", "v1.40"), ("ClaudeST", "v0.52"), ("EWeb", "v0.98"), ("EPDF", "v0.96"),
-        ("EPlay", "v1.0"), ("EUpdate", "v2.21"))
+HAVE = (("ECal", "v2.65"), ("EContact", "v2.21"), ("EMail", "v2.42"), ("EFTP", "v2.22"),
+        ("EHypView", "v2.15"), ("ClaudeST", "v2.25"), ("EWeb", "v1.40"), ("EPDF", "v2.60"),
+        ("EPlay", "v1.74"), ("EUpdate", "v2.21"))
 
 
 def palette_png(src, dst):

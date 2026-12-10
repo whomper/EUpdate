@@ -1,58 +1,58 @@
 {
- "_": "the README's picture (make shots, tests/hatari/showcase.py): made for it; the versions are the picture's, EUpdate's notes are 2.22's own",
+ "_": "the README's picture (make shots, tests/hatari/showcase.py): the family's releases as they stood on 10 Dec 2026; EUpdate's notes are 2.22's own",
  "family": [
   [
    "ECal",
    "Calendar desk accessory for the Atari: iCloud and CalDAV",
-   "v2.58",
+   "v2.66",
    ""
   ],
   [
    "EContact",
    "Contacts desk accessory for the Atari: CardDAV",
-   "v1.76",
+   "v2.21",
    ""
   ],
   [
    "EMail",
    "E-mail for the Atari: IMAP, POP3 and SMTP",
-   "v1.68",
+   "v2.42",
    ""
   ],
   [
    "EFTP",
    "Two-pane FTP for the Atari: FTPS and SFTP",
-   "v1.68",
+   "v2.22",
    ""
   ],
   [
    "EHypView",
    "ST-Guide hypertext viewer, program or desk accessory",
-   "v1.40",
+   "v2.15",
    ""
   ],
   [
    "ClaudeST",
    "A native GEM client for claude.ai",
-   "v0.52",
+   "v2.25",
    ""
   ],
   [
    "EWeb",
    "A web browser for the Atari Falcon",
-   "v1.0",
+   "v1.41",
    ""
   ],
   [
    "EPDF",
    "A PDF viewer for the Atari",
-   "v1.0",
+   "v2.61",
    ""
   ],
   [
    "EPlay",
    "Music and radio for the Atari",
-   "v1.0",
+   "v1.74",
    ""
   ],
   [

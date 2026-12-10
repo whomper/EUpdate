@@ -100,8 +100,8 @@ named as such where one is the source.
 - `make shots` (`tests/hatari/showcase.py`): the README's picture, `docs/screenshot.png`, on the
   reference configuration in 256 colours (the guidelines 1.5): the AERA family followed after a
   check, four new releases waiting, EUpdate 2.22's notes in the lower pane. Its content is made for
-  the picture (`tests/github/showcase.json`: the versions are the picture's own; the notes are
-  2.22's), served by `tests/server.py` as GitHub (`SHOWCASE=`).
+  the picture (`tests/github/showcase.json`: the family's releases as they stood on 10 Dec
+  2026; the notes are 2.22's), served by `tests/server.py` as GitHub (`SHOWCASE=`).
 - `tests/hatari/st_test.py WORK [MACHINE]`: `EUPDATE.PRG` on an ST (`ST:mono`) through the
   Gateway's update service (`gate/updategate.py`): the check at the start, a download unpacked
   with its rule kept, the requests in proxy form, and Quit back to the desktop; on `ST:low`,
