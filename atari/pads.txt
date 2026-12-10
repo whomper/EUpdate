@@ -1,27 +1,45 @@
-# written by tools/objpad.py against v2.20's build/eupdate.elf.map: do not edit
-# 25 pads, 3913 bytes
+# written by tools/objpad.py against /tmp/claude-0/-home-user/dcecbc04-9764-5724-9fd4-d2ab98ee8a1e/scratchpad/v221/build/eupdate.elf.map: do not edit
+# 43 pads, 7022 bytes
 alert text 198
-conn bss 244
-conn text 94
+arrowed text 130
+clip bss 252
+conn bss 224
+conn data 72
+conn text 40
+crash rodata 252
+crash text 140
 dialogs bss 70
 dialogs rodata 238
 dialogs text 70
 draw text 30
 dsp_ovl text 180
-field text 144
+field text 120
 font rodata 252
 font text 18
 fontsel bss 252
+futil bss 248
+futil text 164
+gh bss 240
+gh data 50
 hebkey bss 240
 hebkey text 98
-inflate rodata 117
+http data 134
+http text 222
+iconify data 254
+iconify text 144
+inflate rodata 44
+json text 130
 libc text 250
 notify text 212
 secret rodata 224
-store text 168
+sting text 214
+store text 216
 tls_ovl bss 252
 tls_ovl text 140
+tooltip bss 252
+tooltip data 254
 tos text 250
 unzip rodata 10
+util text 80
 win rodata 140
 win text 22
