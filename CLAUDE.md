@@ -216,6 +216,10 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   Find's arrow can be lost (TOS 1.04's AES drops a press shorter than EUpdate's busy stretch; a press
   latch in common is the AERA Orchestrator's to weigh). The AERA Orchestrator's go the same day;
   maintenance is back on.
+- Lifted for one release (10 Dec 2026: every app released with its pending work): 2.22, W24, C11
+  and C12 (common's `click.c`, `dlg_do`, `eye.c`), common's `http.c`, TLS060.OVL in the standard zip;
+  the About box at 160 ms on `ST:mono` accepted (10 Dec 2026); the press latch stays the AERA
+  Orchestrator's, its Known line kept. The AERA Orchestrator's go the same day; maintenance is back on.
 - Speed: a change ships only if no row of the paired run (`make prof`, padded to the shipped
   places by common's `profpad.py`) is slower by more than one tick (AERA-Atari 098183d); a
   change that moves code gets a pad round first (`tools/objpad.py`, `atari/pads.txt` against the
