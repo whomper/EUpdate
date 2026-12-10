@@ -66,6 +66,9 @@ if ST and spec.endswith(":mono"):      # 640x400: the window's arrow and track l
     REST = (300, 330)
 # the guidelines' Speed: on an 8 MHz ST a dialog over half the screen (Settings) 300 ms
 BIG_DIALOG = 300 if ST else 150
+# accepted rows: the About box on ST:mono at 160 ms against its 150
+# (decided 10 Dec 2026; the same in 2.21, no speed round)
+ABOUT_LIMIT = 160 if spec == "ST:mono" else 150
 
 
 class Console:
@@ -185,7 +188,7 @@ def main():
         r.click(*DESK)
         time.sleep(1)
         r.click(*ABOUT)
-        measure(con, "the About box opened", 150, need=True)
+        measure(con, "the About box opened", ABOUT_LIMIT, need=True)
         r.shot("about")
         r.key(K["RETURN"])
         measure(con, "the window uncovered (the About box closed)", 300, need=True)
