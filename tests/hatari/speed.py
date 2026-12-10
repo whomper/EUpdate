@@ -159,6 +159,7 @@ def main():
     m = rig.machine(spec, work)
     r = rig.Rig(work, m, display=os.environ.get("XDISPLAY", ":98"))
     print("on", m.describe(), flush=True)  # after Rig(): NVDI is on the disk by then
+    print("the case: %d followed repositories after a check (typical; docs/DEVELOPING.md)" % NREPOS, flush=True)
     con = Console(os.path.join(work, "hatari.log"))
     try:
         time.sleep(float(os.environ.get("BOOT", "50")))

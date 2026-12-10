@@ -171,6 +171,7 @@ def main():
     r = rig.Rig(work, m, display=os.environ.get("XDISPLAY", ":99"),
                 extra=m.network(rate=int(os.environ.get("RATE", "100000"))))   # a NetUSBee's pace
     print("on", m.describe(), flush=True)
+    print("the case: the AERA family's releases, each app's files and sizes (heavy; docs/DEVELOPING.md)", flush=True)
     try:
         inf = ""
         for i in range(int(os.environ.get("WAIT", "150"))):

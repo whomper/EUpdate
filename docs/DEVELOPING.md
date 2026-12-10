@@ -124,3 +124,20 @@ named as such where one is the source.
   `C:\`). No other AERA program is fetched or loaded (decided 8 Nov 2026): the real ones together are
   the hub's family checks. Under the reference TOS 4.04 and NVDI where the machine has them
   (`common/tools/machines.py`), EmuTOS otherwise.
+
+## The test corpus
+
+The rigs and the speed rows run on what EUpdate meets in use: real releases' layouts, made to
+match them (the guidelines 1.7). Nothing in it is anyone's own file; GitHub's real API is asked by no test.
+
+| Case | What it exercises | Source |
+|---|---|---|
+| The AERA family's releases (`tests/github/standin_family.py`, served by `tests/family_server.py`) | the heavy case: a check of every program, two zips each (the FireBee's first), each app's real file names and sizes, signed download addresses of 900 characters and more, a certificate chain like GitHub's, idle connections closed, a NetUSBee's pace; the rules, the unzip, a program's TLS.OVL carried | made to match the real releases' layouts; made-up bytes |
+| `tests/github/repo.json` (`tests/server.py`) | a typical repository: its release, assets and notes as GitHub's API gave them, the searches, an owner's repositories, the hour's limit | one public repository's answer, as GitHub gave it |
+| Forty followed repositories after a check (`tests/hatari/speed.py`) | the window as it is in use: more rows than it shows, releases newer than the ones held | made by the rig |
+| Tags alone, betas (`make itest`: someone/u6e, someone/Beta) | repositories with no release, or pre-releases alone | made to match real ones |
+
+The speed rows: `speed.py`'s (the window, rows, scrolling, the dialogs) on the forty followed
+repositories, the typical case; `family_test.py`'s `AESGAP` stretches (the check, the downloads, the
+unzip) on the family's releases, the heavy case; both since 2.22, and each report names its case.
+Small made-up inputs stay in the unit tests (`make test`) and the fuzz targets.
