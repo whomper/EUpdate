@@ -23,6 +23,7 @@ itself (the tester's run of the release is that). Needs make base in
 common/tests/xaaes, as xaaes_test.py.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -118,7 +119,7 @@ def main():
     out = os.path.join(work, "w", "out")
     log = find(out, "eupdate.log")
     text = open(log, errors="replace").read() if log else ""
-    check("TLS.OVL" in text and " loaded, " in text, "TLS.OVL loaded and relocated, the caches pushed")
+    check(re.search(r"TLS\.OVL \S+ loaded", text) is not None, "TLS.OVL loaded and relocated, the caches pushed")
     check("whomper/EUpdate failed" in text, "the check ran to its end (nothing answers at 127.0.0.1)")
     check(find(out, "crash.log") is None, "no CRASH.LOG")
     # (a stray write under protection: MiNT kills the process and says so)
