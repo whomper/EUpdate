@@ -40,8 +40,8 @@ runs.
 ## Installing
 
 The latest release on EUpdate's GitHub page
-(github.com/whomper/EUpdate/releases) is two zips: `EUPDATE-x.y.zip` for
-an ST, an STE, a TT or a Falcon, and `EUPDATE-x.y-FIREBEE.ZIP` for the FireBee, the same
+(github.com/whomper/EUpdate/releases) is two zips: `eupdate-x.y.zip` for
+an ST, an STE, a TT or a Falcon, and `eupdate-x.y-firebee.zip` for the FireBee, the same
 files built for its ColdFire. Unpack the one for your machine into a
 folder of its own, on any drive:
 
@@ -63,7 +63,9 @@ SEED.DAT      randomness kept for the next start
 SIGS.DAT      certificates' signatures already checked (quicker next time)
 ```
 
-You copy the first five; EUpdate makes the others when it needs them.
+You copy the first seven; EUpdate makes the others when it needs them.
+The zip's `ICONS` folder has EUpdate's desktop icon: `EUPDATE.RSC`, and
+`EUPDNV.RSC` to rename to it under NVDI's own palette.
 
 ### The first start
 
@@ -127,9 +129,11 @@ latest (the latest ten when you have none). Up, Down and the scroll bar
 move through them; ^C copies them; Backspace gives the pane back to what
 Find found. Get info's **What's new** button does the same.
 
-Click a row to select it, Shift+click to add or drop another, Control+click
+Click a row to select it (it is selected as the button goes down),
+Shift+click to add or drop another, Control+click
 to add the rows from the last one clicked, ^A to select them
-all. Double-click a row (or Return) for **Get info**. Right-click a row,
+all. Double-click a row (or Return) for **Get info**: it opens as the
+second click is let go over the row. Right-click a row,
 or press Insert, for its menu.
 
 **Find**, the lower list, shows what a search found. A tick marks the
@@ -309,7 +313,8 @@ picture > **Settings > Developer settings > Personal access tokens**,
 a fine-grained token with no rights at all (public repositories need
 none). Type or paste it (^V) in **Settings > GitHub**: the field takes
 up to 99 characters (a fine-grained token has 93) and scrolls as you
-type; it shows stars, and the eye shows the token itself.
+type; it shows stars, and the eye shows the token itself. ^C and ^X
+never copy or cut the token, whether the eye shows it or not.
 
 The token is kept in `EUPDATE.INF` encrypted with `EUPDATE.KEY`, goes
 only to GitHub's API (never on to where a download is sent), and never
@@ -336,7 +341,7 @@ window.
 - **Look**: **Use colours**: new releases in orange, current ones in
   teal, on screens with 16 colours or more. The Hebrew keyboard is F10 alone: it
   starts off each time, and its badge shows at the toolbar's right end
-  while it is on.
+  while it is on (in a dialog, on its title band).
   The dialogs and alerts take the AES's own look: 3D where it has one
   (TOS 4, MagiC, XaAES, EmuTOS in colour), flat elsewhere.
 - **Gateway**: how EUpdate reaches GitHub. **Direct connection** (TLS on
@@ -346,6 +351,9 @@ window.
   loads `TLS.OVL` at once, and says so if it can't. Under it, **Check
   certificates on the DSP**: the Falcon's DSP checks GitHub's
   certificates and does the key exchange (else the 68030 does it all).
+
+In every dialog, keys typed before it opened don't answer it, and a
+click outside it rings the bell.
 
 **Options > Write a log** writes what EUpdate does to `EUPDATE.LOG`, in
 its folder; the token never goes into it.
@@ -382,6 +390,9 @@ fixed-width GDOS font under NVDI or SpeedoGDOS.
 | ^U, ^Q | quit (^U closes the window, and EUpdate has one) |
 | ^W | the next window: EUpdate has only one, so nothing |
 
+**Help > Keys...** shows the same, in short. **Help > EUpdate help** (the
+Help key) opens this guide.
+
 ## When something goes wrong
 
 - **"No network"**: STinG (or MiNTnet) isn't loaded.
@@ -397,6 +408,20 @@ fixed-width GDOS font under NVDI or SpeedoGDOS.
   (`aera-gateway status` on the AERA Gateway says).
 - **"The Gateway: ..."**: the Gateway's own reason, such as an address it
   doesn't let in (its `--allow`), or a server that isn't GitHub.
+- **"EUPDATE.KEY is missing or new"**: the key your token was encrypted
+  with is gone, so the token can't be read: type it again in Settings >
+  GitHub.
+- **"EUpdate follows 64 at most"**: unfollow one before you follow
+  another.
+- **"EUpdate can't open its screen"**: the VDI has no memory left for
+  it; the accessories hold the rest. Load fewer, or add memory.
+- **"EUPDATE.PRG is for the FireBee"** or **"... On the FireBee, install
+  EUpdate's FireBee package"**: the zip unpacked is the other machine's;
+  install `eupdate-x.y.zip` on an ST, TT or Falcon and
+  `eupdate-x.y-firebee.zip` on a FireBee.
+- **"Check every 1 to 168 hours"**, **"The Gateway's port is a number
+  from 1 to 65535"**: Settings takes only those; the dialog comes back
+  with what you typed.
 - **"GitHub's limit is reached"**: 60 questions an hour without a
   token; wait, or add one (see [Your GitHub token](#your-github-token)).
 - **"GitHub didn't take the token"**: it has expired or was mistyped:
@@ -414,7 +439,8 @@ For anything else, switch on **Options > Write a log**, try again, and
 look at `EUPDATE.LOG`. It starts each job with a line about your Atari
 (TOS, AES, NVDI, the free ST and TT RAM), then has every question
 asked, how GitHub answered, and each step: what is downloaded, every
-256 KB of it, every file written. Each step is written at once, so
+256 KB of it, each file's size, time and speed (KB/s) when it is whole,
+every file written. Each step is written at once, so
 after a crash its last line says where EUpdate was. The token never
 goes into it.
 
@@ -427,6 +453,9 @@ the crash and writes it into `CRASH.LOG`.
 EUpdate's settings and the repositories it follows, as text: the
 options under `[OPTIONS]`, then a `[REPO]` part for each repository.
 Each setting has a note above it and an empty line below, and most are
-set in the dialogs. One that
-isn't: `APIBASE=`, GitHub's API address, for a GitHub Enterprise server
-(`https://HOST/api/v3`).
+set in the dialogs. Two that aren't:
+
+- `APIBASE=`, GitHub's API address, for a GitHub Enterprise server
+  (`https://HOST/api/v3`);
+- `HEBFONT=`, where a bitmap font keeps its Hebrew letters: 0 at the
+  Atari's places (the default), 1 ISO-8859-8, 2 DOS 862.
