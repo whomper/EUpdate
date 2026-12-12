@@ -225,6 +225,10 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   and C12 (common's `click.c`, `dlg_do`, `eye.c`), common's `http.c`, TLS060.OVL in the standard zip;
   the About box at 160 ms on `ST:mono` accepted (10 Dec 2026); the press latch stays the AERA
   Orchestrator's, its Known line kept. The AERA Orchestrator's go the same day; maintenance is back on.
+- Lifted for one release (12 Dec 2026: every released app with its help file up to date): 2.23, the
+  guide brought up to 2.22 (the help-file audit, 53bb2f29), text only (the guidelines 1.2, "Text-only
+  changes": make help, make, make test, no rigs); maintenance is back on. From then, a release's
+  candidate says the guide was checked against it (AERA-Atari f2caf18).
 - Speed: a change ships only if no row of the paired run (`make prof`, padded to the shipped
   places by common's `profpad.py`) is slower by more than one tick (AERA-Atari 098183d); a
   change that moves code gets a pad round first (`tools/objpad.py`, `atari/pads.txt` against the
