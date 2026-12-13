@@ -159,7 +159,16 @@ static void draw_button(int i)
 	}
 }
 
-/* the button pressed, or let go: inverted inside its frame */
+/* the button pressed, or let go: inverted inside its frame, through the
+   window's rectangle list (under a multitasking AES another program's
+   window may lie over the toolbar) */
+static void each_rect(GRECT *a, void (*draw)(const short *p), const short *p);
+
+static void invert_box(const short *p)
+{
+	vr_recfl(vdi_h, (short *)p);
+}
+
 static void button_invert(int i)
 {
 	GRECT r = but[i];
@@ -170,11 +179,10 @@ static void button_invert(int i)
 	p[3] = r.y + r.h - 2;
 	wind_update(BEG_UPDATE);
 	graf_mouse(M_OFF, 0);
-	clip_on(&r);
 	vswr_mode(vdi_h, 3);
 	vsf_interior(vdi_h, 1);
 	vsf_color(vdi_h, 1);
-	vr_recfl(vdi_h, p);
+	each_rect(&r, invert_box, p);
 	vswr_mode(vdi_h, 1);
 	graf_mouse(M_ON, 0);
 	wind_update(END_UPDATE);
@@ -538,6 +546,41 @@ static void let_go(void)
 	nrl = -1;			/* the screen let go: the list may change now */
 	v_show_c(vdi_h, 1);
 	press_update_end(held_took);
+}
+
+/* draw(p) once for each rectangle of the window's list that meets a, the
+   VDI clipped to their common part; the caller holds the screen
+   (BEG_UPDATE). The list is fetched afresh and let go after, unless the
+   screen is held by hold() already */
+static void each_rect(GRECT *a, void (*draw)(const short *p), const short *p)
+{
+	GRECT r;
+	short i, n;
+	if (main_h <= 0)
+		return;
+	if (!held)
+		nrl = -1;
+	n = rect_list();
+	for (i = 0; i < n; i++) {
+		r = rl[i];
+		if (intersect(a, &r)) {
+			clip_on(&r);
+			draw(p);
+		}
+	}
+	if (n < 0) {
+		wind_get(main_h, WF_FIRSTXYWH, &r.x, &r.y, &r.w, &r.h);
+		while (r.w > 0 && r.h > 0) {
+			GRECT c = r;
+			if (intersect(a, &c)) {
+				clip_on(&c);
+				draw(p);
+			}
+			wind_get(main_h, WF_NEXTXYWH, &r.x, &r.y, &r.w, &r.h);
+		}
+	}
+	if (!held)
+		nrl = -1;
 }
 
 /* redraws asked for while batching (win_batch) and not drawn yet: those
@@ -1003,37 +1046,45 @@ static void scrollbar_press(WIN *w, short mx, short my)
 	pb_click(&bar_pressed, mx, my, bar_scroll, bar_goto);
 }
 
+/* the divider's line in XOR, as each_rect clips it: the window's
+   rectangles only (under a multitasking AES another program's window may
+   lie over the panes) */
+static void xor_line(const short *p)
+{
+	v_pline(vdi_h, 2, (short *)p);
+}
+
 /* drag the divider between the two lists */
 static void divider_drag(void)
 {
-	short mx, my, last = -1, p[4], held;
-	GRECT lim = mwork;
+	short mx, my, last = -1, p[4], down;
+	GRECT line = mwork;
 	wind_update(BEG_UPDATE);
 	wind_update(3);
 	graf_mouse(FLAT_HAND, 0);
-	clip_on(&lim);
+	line.h = 1;
 	vswr_mode(vdi_h, 3);			/* XOR */
 	vsl_color(vdi_h, 1);
 	/* do..while: the press may have been reported only after the
 	   release, then the pointer's place is where it was dropped */
 	do {
-		held = button_down(&mx, &my);
+		down = button_down(&mx, &my);
 		if (my != last) {
 			graf_mouse(M_OFF, 0);
 			if (last >= 0)
-				v_pline(vdi_h, 2, p);
+				each_rect(&line, xor_line, p);
 			p[0] = mwork.x;
 			p[2] = mwork.x + mwork.w - 1;
-			p[1] = p[3] = my;
-			v_pline(vdi_h, 2, p);
+			p[1] = p[3] = line.y = my;
+			each_rect(&line, xor_line, p);
 			graf_mouse(M_ON, 0);
 			last = my;
 		}
 		evnt_timer_(10);
-	} while (held);
+	} while (down);
 	if (last >= 0) {
 		graf_mouse(M_OFF, 0);
-		v_pline(vdi_h, 2, p);
+		each_rect(&line, xor_line, p);
 		graf_mouse(M_ON, 0);
 	}
 	vswr_mode(vdi_h, 1);
