@@ -229,6 +229,11 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   guide brought up to 2.22 (the help-file audit, 53bb2f29), text only (the guidelines 1.2, "Text-only
   changes": make help, make, make test, no rigs); maintenance is back on. From then, a release's
   candidate says the guide was checked against it (AERA-Atari f2caf18).
+- A fault fix (14 Dec 2026): 2.24, drawing over other windows under MyAES after a menu or a dialog
+  (common 2bfdd980: FMD_START only with its FMD_FINISH; the window's button and divider drawn
+  through its rectangle list), rig `tests/hatari/overlap_test.py`; tested with a small set decided
+  that day (make test, overlap_test on MyAES and XaAES, one boot on the reference configuration and
+  `ST:mono`), no speed pairs; the AERA Orchestrator's go the same day; maintenance is back on.
 - Speed: a change ships only if no row of the paired run (`make prof`, padded to the shipped
   places by common's `profpad.py`) is slower by more than one tick (AERA-Atari 098183d); a
   change that moves code gets a pad round first (`tools/objpad.py`, `atari/pads.txt` against the
