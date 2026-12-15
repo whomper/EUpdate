@@ -27,7 +27,7 @@ for an ST, STE, TT, Falcon, CT60, CT63 or V4SA, `eupdate-x.y-firebee.zip` for th
 |---|---|
 | `EUPDATE.PRG` | the program |
 | `TLS.OVL` | its TLS, for a Direct connection (68020 or better) |
-| `TLS060.OVL` | the same TLS for a 68060 (CT60, CT63), from the next release |
+| `TLS060.OVL` | the same TLS for a 68060 (CT60, CT63) |
 | `CACERT.PEM`, `ROOTS.DAT` | the root certificates |
 | `EUPDATE.HYP` | the user guide; the Help key opens it |
 | `DEFAULTS.INF` | what it follows on its first start |
