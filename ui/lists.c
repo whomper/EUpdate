@@ -673,7 +673,7 @@ static void found_draw(WIN *w, GRECT *clip)
 		if (showing_owners) {
 			const GHUSER *u = &f_owners[row];
 			cell(r.x + x[0] * cw, y, u->login, cn, P_TEXT, sel, TX_LTR);
-			cell(r.x + (x[0] + cn + 1) * cw, y, u->org ? "organisation" : "person", 14, P_DIM, sel, TX_LTR);
+			cell(r.x + (x[0] + cn + 1) * cw, y, u->org ? "organization" : "person", 14, P_DIM, sel, TX_LTR);
 			if (xr)
 				row_xor(&r);
 			continue;

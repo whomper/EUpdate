@@ -726,7 +726,7 @@ static void part_github(short x, short y)
 static void part_look(short x, short y)
 {
 	rows_at(y);
-	d_tick(x, ROW(0), "Use colours", T_COLOUR);
+	d_tick(x, ROW(0), "Use colors", T_COLOUR);
 }
 
 /* the family's Gateway page (the guidelines' Settings, 7.3, 7.4; the

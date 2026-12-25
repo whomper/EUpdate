@@ -71,7 +71,7 @@ EUpdate is tested on a real Falcon and in daily use there, and on the family's e
 (the ST, the TT, the FireBee and a 68060). `make test` runs the core on this computer; the rest is in
 [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
-## Licence
+## License
 
 EUpdate is free software under the GNU General Public License, version 2 or (at your option) any
 later version, WITHOUT ANY WARRANTY; see [COPYING](COPYING). Copyright (C) 2026 AERA | Erez Yaary.
@@ -80,13 +80,13 @@ The AERA name and logos are not covered by the GPL (see
 [AERA-Atari](https://github.com/whomper/AERA-Atari#licence)). GitHub is a trademark of GitHub, Inc.;
 EUpdate is not affiliated with it.
 
-It includes, under their own licences (compatible with the GPL):
+It includes, under their own licenses (compatible with the GPL):
 
-- [BearSSL](common/third_party/bearssl) by Thomas Pornin: MIT licence
+- [BearSSL](common/third_party/bearssl) by Thomas Pornin: MIT license
   ([LICENSE.txt](common/third_party/bearssl/LICENSE.txt))
 - `CACERT.PEM`, the root certificates, from Mozilla's CA list (Mozilla Public License 2.0)
 - the icon's mark: the Git logo by Jason Long, under the
-  [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/) licence (CC BY 3.0)
+  [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/) license (CC BY 3.0)
 
 ---
 

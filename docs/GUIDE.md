@@ -2,7 +2,7 @@
 
 EUpdate brings the latest releases of GitHub repositories straight to
 your Atari: an ST, STE, TT, Falcon or FireBee. Find repositories by name, or find an owner (a
-person or an organisation) and look through their repositories; follow
+person or an organization) and look through their repositories; follow
 the ones you want, each into a folder of your choice. EUpdate shows
 which release you have, which is the latest, and whether you are
 current. Update one, several or all of them with a click, or let
@@ -149,7 +149,7 @@ place and size, and the divider, in `EUPDATE.INF`.
 - **Names**: repositories with it in their names, GitHub's best matches, the
   most starred first, with their stars, when they last changed and what
   they are. GitHub gives the first 30.
-- **Owners**: people and organisations whose login or name has it.
+- **Owners**: people and organizations whose login or name has it.
   Double-click one (or Return) for their repositories, the last changed
   first; Backspace goes back to the owners.
 
@@ -338,12 +338,12 @@ window.
   (`EFTP-1.45.zip` becomes `EFTP-1_4.ZIP`); off for MiNT or MagiC with
   long names.
 - **GitHub**: your token (see [Your GitHub token](#your-github-token)).
-- **Look**: **Use colours**: new releases in orange, current ones in
-  teal, on screens with 16 colours or more. The Hebrew keyboard is F10 alone: it
+- **Look**: **Use colors**: new releases in orange, current ones in
+  teal, on screens with 16 colors or more. The Hebrew keyboard is F10 alone: it
   starts off each time, and its badge shows at the toolbar's right end
   while it is on (in a dialog, on its title band).
   The dialogs and alerts take the AES's own look: 3D where it has one
-  (TOS 4, MagiC, XaAES, EmuTOS in colour), flat elsewhere.
+  (TOS 4, MagiC, XaAES, EmuTOS in color), flat elsewhere.
 - **Gateway**: how EUpdate reaches GitHub. **Direct connection** (TLS on
   this Atari, a 68020 or better), the same as Options > Direct
   connection; or, with it off, **Through the Gateway**: its Address and

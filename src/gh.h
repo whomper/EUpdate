@@ -2,7 +2,7 @@
  * Copyright (C) 2026 AERA | Erez Yaary */
 /*
  * gh.h - what EUpdate asks GitHub's REST API (api.github.com): finding
- * repositories by name, finding owners (people and organisations) and
+ * repositories by name, finding owners (people and organizations) and
  * listing theirs, a repository's latest release, and its files.
  *
  * Without a token GitHub answers 60 questions an hour from one address,
@@ -25,7 +25,7 @@ typedef struct {
 
 typedef struct {
 	char login[40];
-	short org;		/* an organisation, not a person */
+	short org;		/* an organization, not a person */
 } GHUSER;
 
 typedef struct {

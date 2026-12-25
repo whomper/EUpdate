@@ -82,7 +82,7 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
        `gateway/`, TLS.OVL;
      - `ST:med`, `ST:low`'s alert, `STE`, `ST-1:mono` (and its family update): drawing on a 68000,
        memory or the start;
-     - `Falcon:65536`, `TT:ttlow`, TT with NVDI: drawing, colours or the palette;
+     - `Falcon:65536`, `TT:ttlow`, TT with NVDI: drawing, colors or the palette;
      - a 68060 (`xaaes_test.py ct60`) and ext2: 68030-specific code, the overlays, file names or
        file access (`appdir_test.py`, `noovl_test.py` with them).
      A sync of `common/` alone triggers no row beyond them (AERA-Atari 5a6a5ad). Each rig runs once
@@ -132,7 +132,7 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   - anything the owner provides: his files, logs, screenshots, share links or file IDs, his words
     (`standards/GITHUB-IDENTITY.md`, Commits; a reported fault becomes a case made from scratch)
 - **README:** keep the section order from the template (Highlights, Getting started, How it reaches the
-  servers, Building, Source, Tests, Licence, family footer). Use British English.
+  servers, Building, Source, Tests, License, family footer). Use US English (guidelines 1.8).
 
 ## Talking with the owner
 

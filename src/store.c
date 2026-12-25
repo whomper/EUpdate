@@ -34,6 +34,7 @@ static char inf_path[220];
 static char *inf_last;
 static long inf_last_len;
 static char token_kept[sizeof(opt.token)], sealed_kept[300];
+static int color_seen;		/* COLOR= read: COLOUR= (the old spelling) no longer counts */
 static void inf_text(SBUF *b);
 static void inf_keep(SBUF *b);
 
@@ -167,7 +168,14 @@ static void set_opt(const char *k, const char *v)
 	}
 	else if (!strcmp(k, "log")) opt.log = n != 0;
 	else if (!strcmp(k, "natfeats")) opt.natfeats = n != 0;
-	else if (!strcmp(k, "colour")) opt.colour = n != 0;
+	else if (!strcmp(k, "color")) {
+		opt.colour = n != 0;
+		color_seen = 1;
+	}
+	else if (!strcmp(k, "colour")) {	/* the old spelling (25 Dec 2026): read, never written; COLOR wins */
+		if (!color_seen)
+			opt.colour = n != 0;
+	}
 	else if (!strcmp(k, "dsp")) opt.dsp = n != 0;
 	else if (!strcmp(k, "falcon")) opt.falcon = n != 0;
 	else if (!strcmp(k, "gate")) str_copy(opt.gate, v, sizeof(opt.gate));
@@ -216,6 +224,7 @@ int store_init(const char *workdir)
 	defaults();
 	had_window = had_panes = 0;
 	token_kept[0] = sealed_kept[0] = 0;
+	color_seen = 0;
 	free(inf_last);
 	inf_last = 0;
 	str_copy(opt.workdir, workdir, sizeof(opt.workdir));
@@ -375,7 +384,7 @@ static void inf_text(SBUF *b0)
 	put_str(&b, "the Gateway's address (its update service), for an Atari without a Direct connection",
 		"GATE", opt.gate);
 	put_fmt(&b, "the Gateway's port for EUpdate", "GATEPORT", "%u", opt.gateport);
-	put_fmt(&b, "1 = colours on screens with 16 or more", "COLOUR", "%d", opt.colour);
+	put_fmt(&b, "1 = colors on screens with 16 or more", "COLOR", "%d", opt.colour);
 	put_fmt(&b, "1 = the DSP does the sums of the secure connections; 0 = the 68030 does", "DSP", "%d",
 		opt.dsp);
 	put_fmt(&b, "the window: x,y,width,height in pixels; 0,0,0,0 = let EUpdate place it", "WINDOW",

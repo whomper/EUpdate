@@ -859,6 +859,23 @@ static void test_store(void)
 			free(text);
 			pf_remove(path);
 		}
+		/* COLOUR=, the old spelling (25 Dec 2026): read once, written as COLOR=;
+		   COLOR= wins whichever comes first */
+		{
+			static const char old[] = "[OPTIONS]\r\nCOLOUR=0\r\n";
+			static const char both[] = "[OPTIONS]\r\nCOLOR=1\r\nCOLOUR=0\r\n";
+			CHECK(pf_save(path, old, sizeof(old) - 1) == 0);
+			store_init(dir);
+			CHECK(opt.colour == 0);
+			CHECK(store_save() == 0);
+			text = load(path, &n);
+			CHECK(text && strstr(text, "COLOR=0\r\n") && !strstr(text, "COLOUR"));
+			free(text);
+			CHECK(pf_save(path, both, sizeof(both) - 1) == 0);
+			store_init(dir);
+			CHECK(opt.colour == 1);
+			pf_remove(path);
+		}
 		if (before)
 			CHECK(pf_save(path, before, nb) == 0);
 		free(before);

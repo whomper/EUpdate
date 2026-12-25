@@ -9,7 +9,7 @@ and what each test checks. How to use it is in the user guide, [GUIDE.md](GUIDE.
   EMail, EFTP, EHypView, ClaudeST, EWeb, EPDF and itself (`DEFAULTS.INF`), each into `C:\AERA\`, the
   desk accessories to `C:\`; a Check shows what is new, and Update brings them in.
 - **Find on GitHub:** repositories by name, the most starred first; or owners, people and
-  organisations, and then their repositories.
+  organizations, and then their repositories.
 - **Follow** a repository into a folder: what you have, the latest release GitHub has, and
   whether you are current, at a glance (new releases in AERA's orange, current ones in teal).
 - **Update** one, several or all of them; **Check** without downloading; **Download again**.
@@ -98,7 +98,7 @@ named as such where one is the source.
   (unpacked, a rule obeyed, `EUPDATE.INF` written), Get info, a 93-character token typed into
   Settings and reaching the server whole, and the About box. `tests/hatari/screenshots.py` makes `docs/follow.png`.
 - `make shots` (`tests/hatari/showcase.py`): the README's picture, `docs/screenshot.png`, on the
-  reference configuration in 256 colours (the guidelines 1.5): the AERA family followed after a
+  reference configuration in 256 colors (the guidelines 1.5): the AERA family followed after a
   check, four new releases waiting, EUpdate 2.22's notes in the lower pane. Its content is made for
   the picture (`tests/github/showcase.json`: the family's releases as they stood on 10 Dec
   2026; the notes are 2.22's), served by `tests/server.py` as GitHub (`SHOWCASE=`).

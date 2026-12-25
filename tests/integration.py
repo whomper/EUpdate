@@ -89,7 +89,7 @@ def run(base, ca):
     check(rc == 0 and out.startswith("whomper/EFTP\t12\t"), "repositories by name")
     check("whomper/EFTP_XL\t3" in out and "someone/eftp-tools" in out, "all three, a long description cut")
     rc, out, err = cli(base, ca, "owners", "whomper")
-    check(rc == 0 and "whomper\tperson" in out and "atari-org\torganisation" in out, "owners")
+    check(rc == 0 and "whomper\tperson" in out and "atari-org\torganization" in out, "owners")
     rc, out, err = cli(base, ca, "owner", "someone")
     check(rc == 0 and out.count("someone/R") == 40, "an owner's 40 repositories, chunked and gzip'ed")
     rc, out, err = cli(base, ca, "owner", "nobody")

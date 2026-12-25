@@ -74,7 +74,7 @@ int main(int argc, char **argv)
 		GHUSER u[30];
 		n = gh_find_owners(argv[1], u, 30, &total, err, sizeof(err));
 		for (i = 0; i < n; i++)
-			printf("%s\t%s\n", u[i].login, u[i].org ? "organisation" : "person");
+			printf("%s\t%s\n", u[i].login, u[i].org ? "organization" : "person");
 	} else if (!strcmp(argv[0], "latest") || !strcmp(argv[0], "get")) {
 		GHREL rel;
 		REPO *r = repo_add(argv[1]);
