@@ -77,7 +77,7 @@ EUpdate is free software under the GNU General Public License, version 2 or (at 
 later version, WITHOUT ANY WARRANTY; see [COPYING](COPYING). Copyright (C) 2026 AERA | Erez Yaary.
 
 The AERA name and logos are not covered by the GPL (see
-[AERA-Atari](https://github.com/whomper/AERA-Atari#licence)). GitHub is a trademark of GitHub, Inc.;
+[AERA-Atari](https://github.com/whomper/AERA-Atari#license)). GitHub is a trademark of GitHub, Inc.;
 EUpdate is not affiliated with it.
 
 It includes, under their own licenses (compatible with the GPL):
