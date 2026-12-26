@@ -859,8 +859,8 @@ int dlg_settings(void)
 			continue;
 		}
 		if (r == ok && s_on[T_DIRECT] && opt.falcon <= 0 && !dlg_direct_ok()) {
-			/* Direct connection ticked: TLS.OVL loaded now, so what is
-			   wrong is said at once (7.4); the tick taken off */
+			/* Direct connection checked: TLS.OVL loaded now, so what is
+			   wrong is said at once (7.4); the box unchecked */
 			tree[r].ob_state &= ~SELECTED;
 			s_on[T_DIRECT] = 0;
 			if (cur_page != 5)

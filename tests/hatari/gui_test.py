@@ -181,7 +181,7 @@ def main():
         # the owners, then one's repositories, then back
         r.ctrl("f")
         time.sleep(1.5)
-        r.key(K["DOWN"])                       # the Owners choice: through the ticks' words
+        r.key(K["DOWN"])                       # the Owners choice: through the check boxes' words
         r.click(330, 233)                      # [Owners] (radio buttons, 10 Nov 2026)
         r.key(K["RETURN"])
         time.sleep(10)

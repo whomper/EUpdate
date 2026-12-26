@@ -181,7 +181,7 @@ static void set_route(void)
 	http_close_all();		/* a kept connection goes the old way */
 }
 
-/* Settings' Direct connection ticked: TLS.OVL loads (7.4), else its
+/* Settings' Direct connection checked: TLS.OVL loads (7.4), else its
    alert, and 0 */
 int dlg_direct_ok(void)
 {
@@ -193,7 +193,7 @@ int dlg_direct_ok(void)
 }
 
 /* Options > Direct connection: on, TLS.OVL is loaded at once, so what
-   is wrong is said now (7.4), and the tick stays off if it can't be */
+   is wrong is said now (7.4), and the check box stays unchecked if it can't be */
 static void set_direct(int on)
 {
 	char err[120];

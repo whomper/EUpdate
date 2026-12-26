@@ -155,7 +155,7 @@ ATARI-APP-GUIDELINES.md, section 8, as of 8ddb463). Until the owner ends it:
   maintenance doesn't mean an app has faults). The AERA Orchestrator
   notifies EUpdate of each new or changed rule and each shared fix; EUpdate adopts it, with the
   shared code it needs (a sync of `common/` with `tools/sync-common.sh`), and its row in the
-  guidelines' table is ticked. Its ✗, ~ and ? there are work for EUpdate.
+  guidelines' table is checked. Its ✗, ~ and ? there are work for EUpdate.
 - Whether such a change needs a release is reviewed with the owner through the AERA Orchestrator; since 26 Nov
   2026 (guidelines 1.2) it rides the next release with the rest. A release of its own at once only
   for a security or data-loss fault, a crash or breakage that stops users working (something outside

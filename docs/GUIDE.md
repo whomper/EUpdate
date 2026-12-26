@@ -136,7 +136,7 @@ all. Double-click a row (or Return) for **Get info**: it opens as the
 second click is let go over the row. Right-click a row,
 or press Insert, for its menu.
 
-**Find**, the lower list, shows what a search found. A tick marks the
+**Find**, the lower list, shows what a search found. A check mark shows the
 repositories you follow already.
 
 The divider between the lists can be dragged; the window remembers its
@@ -347,7 +347,7 @@ window.
 - **Gateway**: how EUpdate reaches GitHub. **Direct connection** (TLS on
   this Atari, a 68020 or better), the same as Options > Direct
   connection; or, with it off, **Through the Gateway**: its Address and
-  Port (8680, the Gateway's `update` service). Ticking Direct connection
+  Port (8680, the Gateway's `update` service). Checking Direct connection
   loads `TLS.OVL` at once, and says so if it can't. Under it, **Check
   certificates on the DSP**: the Falcon's DSP checks GitHub's
   certificates and does the key exchange (else the 68030 does it all).
